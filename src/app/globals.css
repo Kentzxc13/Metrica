@@ -284,4 +284,162 @@ h1, h2, h3, h4, h5, h6 {
     background: #f0f2f5 !important;
   }
 }
-
+
+
+
+/* ==========================================================================
+   Dashboard Filter Animations (Equalizer, Stagger, Feathered, Gravity Fall)
+   ========================================================================== */
+
+/* Main Equalizer Shutter */
+.sales-equalizer-fill {
+  will-change: height;
+  contain: layout paint;
+}
+
+@keyframes metricCrossfade {
+  0% {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.metric-crossfade {
+  animation: metricCrossfade 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.revenue-needle-bar {
+  transition-property: height, background-color;
+  transition-duration: 280ms, 150ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease;
+  will-change: height;
+}
+
+/* Option 1: Matrix Stagger */
+.matrix-stagger-cell {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, background-color 160ms ease;
+  will-change: transform, opacity;
+}
+
+/* Option 2: Clean Equalizer Shutter Slide (No feathering) */
+.feathered-equalizer-fill {
+  transition: height 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: height;
+  contain: layout paint;
+}
+
+/* Option 3: Gravity Fall & Color Flash */
+@keyframes cellGravityFall {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    background-color: #f59e0b; /* Amber flash */
+  }
+  35% {
+    transform: translateY(6px) scale(0.96);
+    background-color: #fb923c; /* Warm orange decay */
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(24px) scale(0.55);
+    background-color: #ef4444; /* Soft rose fadeout */
+    opacity: 0;
+  }
+}
+
+.cell-gravity-fall {
+  animation: cellGravityFall 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform, opacity, background-color;
+  pointer-events: none;
+}
+
+@keyframes cellRiseFlash {
+  0% {
+    transform: translateY(14px) scale(0.7);
+    opacity: 0;
+    background-color: #38bdf8; /* Cyan spark */
+  }
+  60% {
+    transform: translateY(-2px) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.cell-rise-flash {
+  animation: cellRiseFlash 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-equalizer-fill,
+  .revenue-needle-bar,
+  .feathered-equalizer-fill {
+    transition: none !important;
+  }
+  .metric-crossfade,
+  .cell-gravity-fall,
+  .cell-rise-flash {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .matrix-stagger-cell {
+    transition: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   Revenue Breakdown Needle Bar Animation Candidates
+   ========================================================================== */
+
+/* Option 1: Elastic Fluid Stagger (Mechanical Wave Spring) */
+.needle-opt1-spring {
+  transition-property: height, background-color;
+  transition-timing-function: cubic-bezier(0.34, 1.35, 0.64, 1), ease;
+  will-change: height;
+}
+
+/* Option 2: Split-Phased Telescoping (Decoupled Segments) */
+.needle-opt2-base {
+  transition-property: height, background-color;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease;
+  will-change: height;
+}
+
+.needle-opt2-expansion {
+  transition-property: height, background-color;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease;
+  will-change: height;
+}
+
+/* Option 3: Harmonic Velocity Ripple with Needle Spark */
+.needle-opt3-ripple {
+  transition-property: height, background-color, filter;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease, ease;
+  will-change: height, filter;
+}
+
+@keyframes needleSparkPulse {
+  0% {
+    filter: brightness(1);
+  }
+  40% {
+    filter: brightness(1.7) drop-shadow(0 0 4px rgba(148, 163, 184, 0.9));
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.needle-opt3-spark {
+  animation: needleSparkPulse 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
