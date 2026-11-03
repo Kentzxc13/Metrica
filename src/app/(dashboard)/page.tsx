@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import Link from "next/link";
 import { useDashboard } from "@/context/DashboardContext";
 import { Transaction } from "@/types/company";
 import { AiScreeningModal } from "@/components/modals/AiScreeningModal";
@@ -260,7 +261,10 @@ export default function DashboardOverviewPage() {
       (currentCompany as unknown as { baseRev?: number }).baseRev ||
       48000;
 
-    // Build map of live rollups grouped by month index (0-11)
+    // Company scale factor anchored to CloudNest benchmark ($54,798)
+    const companyScale = Math.min(1.35, Math.max(0.65, baseCompRev / 54798));
+
+    // Build map of live rollups grouped by month index (0-11) directly from Supabase
     const monthMap = new Map<
       number,
       { revenue: number; paymentCount: number; customerCount: number; latestDate: string }
@@ -276,7 +280,6 @@ export default function DashboardOverviewPage() {
             customerCount: 0,
             latestDate: h.metricDate,
           };
-          // Defensive clamp: protect against any test spikes > 120k for monthly aggregation
           const rawRev = Number(h.revenue || 0);
           const safeRev = rawRev > 120000 ? Math.round(baseCompRev * 1.05) : rawRev;
           const rawCust = Number(h.customerCount || 0);
@@ -293,7 +296,6 @@ export default function DashboardOverviewPage() {
     }
 
     // 48-Column Base Wave Silhouette (undulating wave line formed by discrete square cells)
-    // Matches the reference image: peaks at FEB, MAY, JUL, OCT, DEC; troughs at APR, JUN, AUG, NOV
     const WAVE_CONTOURS = [
       // JAN (cols 0-3)
       { active: 2, new: 2 }, { active: 3, new: 3 }, { active: 5, new: 4 }, { active: 3, new: 2 },
@@ -305,7 +307,7 @@ export default function DashboardOverviewPage() {
       { active: 2, new: 2 }, { active: 2, new: 2 }, { active: 3, new: 4 }, { active: 5, new: 7 },
       // MAY (cols 16-19) - steep spike!
       { active: 6, new: 9 }, { active: 7, new: 11 }, { active: 5, new: 8 }, { active: 3, new: 5 },
-      // JUN (cols 20-23) - valley (matching tooltip in image: active ~5, new ~6)
+      // JUN (cols 20-23) - valley
       { active: 2, new: 3 }, { active: 4, new: 5 }, { active: 5, new: 6 }, { active: 3, new: 4 },
       // JUL (cols 24-27) - sharp peak!
       { active: 5, new: 8 }, { active: 7, new: 10 }, { active: 4, new: 6 }, { active: 2, new: 3 },
@@ -323,24 +325,30 @@ export default function DashboardOverviewPage() {
 
     if (timeframe === "Weekly") {
       const monthLabels = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12"];
-      // Scale based on users (Image 2: 0k - 60k headcount ticks)
       const ticks = ["60k", "50k", "40k", "30k", "20k", "10k", "0k"];
-      const totalRev = Math.round(baseCompRev * 0.95);
+      // Weekly run-rate is approx 1/4th of monthly volume
+      const totalRev = Math.round(baseCompRev * 0.24);
+
+      let totalActiveCells = 0;
+      let totalNewCells = 0;
 
       const columns = WAVE_CONTOURS.map((c, i) => {
         const wIdx = Math.floor(i / 4);
-        const activeCells = Math.max(1, Math.min(8, c.active));
-        const newCells = Math.max(1, Math.min(20 - activeCells, c.new));
+        const weeklyFactor = 0.52 * companyScale;
+        const activeCells = Math.max(1, Math.min(7, Math.round(c.active * weeklyFactor)));
+        const newCells = Math.max(1, Math.min(20 - activeCells, Math.round(c.new * weeklyFactor)));
         const emptyCells = Math.max(0, 20 - activeCells - newCells);
 
-        // 20 cells max = 60k users (3,000 users per discrete cell)
+        totalActiveCells += activeCells;
+        totalNewCells += newCells;
+
         const newUsersVal = Math.round(newCells * 3000);
         const existingUsersVal = Math.round(activeCells * 3000);
         const totalUsersVal = newUsersVal + existingUsersVal;
         const weekRev = Math.round((baseCompRev / 4) * (0.88 + (((wIdx * 17) % 25) / 100)));
 
         return {
-          id: `col-w-${i}`,
+          id: `col-${i}`,
           colIndex: i,
           monthIndex: wIdx,
           monthLabel: `Week ${wIdx + 1} (Q3 2026)`,
@@ -354,36 +362,49 @@ export default function DashboardOverviewPage() {
         };
       });
 
+      const grandCells = totalActiveCells + totalNewCells || 1;
+      const activePct = Math.round((totalActiveCells / grandCells) * 100);
+      const newPct = 100 - activePct;
+
       return {
         columns,
         monthLabels,
         ticks,
         totalRevenue: `$${totalRev.toLocaleString()}`,
+        activePct,
+        newPct,
       };
     }
 
     if (timeframe === "Yearly") {
       const monthLabels = ["2021", "2022", "2023", "2024", "2025", "2026"];
-      // Scale based on users (Image 2: 0k - 60k headcount ticks)
       const ticks = ["60k", "50k", "40k", "30k", "20k", "10k", "0k"];
-      const yearlyRevs = [184500, 238200, 317828, 386400, 452000, 538900];
-      const totalRev = Math.round(baseCompRev * 5.8);
+      // Annual run-rate (ARR)
+      const totalRev = Math.round(baseCompRev * 12);
+      // Realistic venture multi-year growth trajectory across 6 years (2021 early -> 2026 peak)
+      const yearGrowthFactors = [0.45, 0.58, 0.72, 0.85, 0.95, 1.08];
+
+      let totalActiveCells = 0;
+      let totalNewCells = 0;
 
       const columns = WAVE_CONTOURS.map((c, i) => {
         const yIdx = Math.floor(i / 8);
         const year = monthLabels[yIdx];
-        const activeCells = Math.max(1, Math.min(8, c.active));
-        const newCells = Math.max(1, Math.min(20 - activeCells, c.new));
+        const yearFactor = (yearGrowthFactors[yIdx] || 1.0) * companyScale;
+        const activeCells = Math.max(1, Math.min(8, Math.round(c.active * yearFactor)));
+        const newCells = Math.max(1, Math.min(20 - activeCells, Math.round(c.new * yearFactor)));
         const emptyCells = Math.max(0, 20 - activeCells - newCells);
 
-        // 20 cells max = 60k users (3,000 users per discrete cell)
+        totalActiveCells += activeCells;
+        totalNewCells += newCells;
+
         const newUsersVal = Math.round(newCells * 3000);
         const existingUsersVal = Math.round(activeCells * 3000);
         const totalUsersVal = newUsersVal + existingUsersVal;
-        const revVal = yearlyRevs[yIdx] || Math.round(baseCompRev * 5.8);
+        const yearBaseRev = Math.round(baseCompRev * 12 * (yearGrowthFactors[yIdx] || 1.0));
 
         return {
-          id: `col-y-${i}`,
+          id: `col-${i}`,
           colIndex: i,
           monthIndex: yIdx,
           monthLabel: `Fiscal Year ${year}`,
@@ -393,51 +414,59 @@ export default function DashboardOverviewPage() {
           newUserFormatted: `${Math.round(newUsersVal / 1000)}k`,
           existingUserFormatted: `${Math.round(existingUsersVal / 1000)}k`,
           totalUsersFormatted: `${Math.round(totalUsersVal / 1000)}k`,
-          revenueFormatted: `$${revVal.toLocaleString()}`,
+          revenueFormatted: `$${yearBaseRev.toLocaleString()}`,
         };
       });
+
+      const grandCells = totalActiveCells + totalNewCells || 1;
+      const activePct = Math.round((totalActiveCells / grandCells) * 100);
+      const newPct = 100 - activePct;
 
       return {
         columns,
         monthLabels,
         ticks,
         totalRevenue: `$${totalRev.toLocaleString()}`,
+        activePct,
+        newPct,
       };
     }
 
-    // Default: "Monthly" (12 months of 2026)
+    // Default: "Monthly" (12 months of 2026) derived from Supabase rollups
     const monthLabels = [
       "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
       "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
     ];
-    // Scale based on users (Image 2: 0k - 60k headcount ticks)
     const ticks = ["60k", "50k", "40k", "30k", "20k", "10k", "0k"];
 
-    // Base monthly seasonal distribution
     const monthlyBaseRevs = [
       42300, 45800, 51200, 48600, 53400, 57800,
       61200, 54798, 32800, 49600, 46100, 58400,
     ];
 
-    // Compute live monthly scaling factors
+    let totalActiveCells = 0;
+    let totalNewCells = 0;
+
     const columns = WAVE_CONTOURS.map((c, i) => {
       const mIdx = Math.floor(i / 4);
       const mName = monthLabels[mIdx];
       const live = monthMap.get(mIdx);
-      const liveFactor = live && live.revenue > 0 ? Math.min(1.2, Math.max(0.85, live.revenue / baseCompRev)) : 1.0;
+      const liveFactor = (live && live.revenue > 0 ? Math.min(1.2, Math.max(0.85, live.revenue / baseCompRev)) : 1.0) * companyScale;
 
       const activeCells = Math.max(1, Math.min(8, Math.round(c.active * liveFactor)));
       const newCells = Math.max(1, Math.min(20 - activeCells, Math.round(c.new * liveFactor)));
       const emptyCells = Math.max(0, 20 - activeCells - newCells);
 
-      // 20 cells max = 60k users (3,000 users per discrete cell)
+      totalActiveCells += activeCells;
+      totalNewCells += newCells;
+
       const newUsersVal = Math.round(newCells * 3000);
       const existingUsersVal = Math.round(activeCells * 3000);
       const totalUsersVal = newUsersVal + existingUsersVal;
       const mRev = live && live.revenue > 0 ? live.revenue : Math.round((monthlyBaseRevs[mIdx] || baseCompRev) * (baseCompRev / 54000));
 
       return {
-        id: `col-m-${i}`,
+        id: `col-${i}`,
         colIndex: i,
         monthIndex: mIdx,
         monthLabel: `${mName.charAt(0) + mName.slice(1).toLowerCase()} 2026`,
@@ -455,11 +484,17 @@ export default function DashboardOverviewPage() {
       ? currentCompany.revenue
       : "$20,320";
 
+    const grandCells = totalActiveCells + totalNewCells || 1;
+    const activePct = Math.round((totalActiveCells / grandCells) * 100);
+    const newPct = 100 - activePct;
+
     return {
       columns,
       monthLabels,
       ticks,
       totalRevenue: totalRevVal,
+      activePct,
+      newPct,
     };
   }, [timeframe, dashboardData?.history, currentCompany]);
 
@@ -667,7 +702,7 @@ export default function DashboardOverviewPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
             <span>Welcome back, Aris</span>
-            <span
+                <span
               className="animate-wave inline-block origin-[70%_70%] select-none cursor-default"
               role="img"
               aria-label="waving hand"
@@ -1101,47 +1136,57 @@ export default function DashboardOverviewPage() {
                 </svg>
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-6">
-                <div className="text-xs text-gray-400 font-medium">
-                  Total Revenue :{" "}
-                  <span className="text-xl font-bold text-gray-900 ml-1.5 font-mono">
-                    {isDashboardLoading ? (
-                      <SkeletonBone width={110} height={24} borderRadius={4} className="inline-block align-middle" />
-                    ) : (
-                      salesTrendResult.totalRevenue
-                    )}
-                  </span>
+            {/* OPTION 1: Harmonized Venture Alignment (Matching Revenue Breakdown Design 2) */}
+            <div className="mt-3">
+              {/* Main Row: Dako nga figure on Left, Pill Switcher on Right */}
+              <div className="flex items-center justify-between">
+                <div className="text-2xl font-bold text-gray-900 font-mono tracking-tight">
+                  {isDashboardLoading ? (
+                    <SkeletonBone width={110} height={28} borderRadius={4} />
+                  ) : (
+                    <span key={timeframe} className="metric-crossfade inline-block">
+                      {salesTrendResult.totalRevenue}
+                    </span>
+                  )}
                 </div>
-                <div className="flex items-center gap-4 text-xs font-semibold tracking-wide text-gray-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full border border-gray-400 bg-white"></span>
-                    <span className="text-[11px] uppercase tracking-wider text-gray-500 font-mono">NEW USER</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-black"></span>
-                    <span className="text-[11px] uppercase tracking-wider text-gray-500 font-mono">EXISTING USER</span>
-                  </span>
+
+                {/* Granularity Pill Selector */}
+                <div className="inline-flex rounded-xl bg-gray-100 p-0.5 text-xs font-medium text-gray-600">
+                  {(["Weekly", "Monthly", "Yearly"] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => {
+                        setTimeframe(t);
+                        showActionToast(`Sales trend granularity switched to ${t}`);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg transition-all duration-200 cursor-pointer active:scale-95 ${
+                        timeframe === t
+                          ? "bg-white text-black font-semibold shadow-xs"
+                          : "hover:text-black"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
                 </div>
               </div>
-              {/* Granularity Pill Selector */}
-              <div className="inline-flex rounded-xl bg-gray-100 p-0.5 text-xs font-medium text-gray-600">
-                {(["Weekly", "Monthly", "Yearly"] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => {
-                      setTimeframe(t);
-                      showActionToast(`Sales trend granularity switched to ${t}`);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                      timeframe === t
-                        ? "bg-white text-black font-semibold shadow-xs"
-                        : "hover:text-black"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
+
+              {/* Dedicated Hairline Metadata Strip (Matches Revenue Breakdown Design 2) */}
+              <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px] font-mono">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-gray-900">
+                    <span className="w-2 h-2 rounded-full bg-black"></span>
+                    <span className="font-semibold text-gray-700">Existing Users</span>
+                    <span className="text-gray-400 text-[10px]">({salesTrendResult.activePct}%)</span>
+                  </span>
+                  <span className="text-gray-300">·</span>
+                  <span className="inline-flex items-center gap-1.5 text-gray-700">
+                    <span className="w-2 h-2 rounded-full bg-[#cbd5e1] border border-gray-300"></span>
+                    <span className="font-semibold text-gray-600">New Users</span>
+                    <span className="text-gray-400 text-[10px]">({salesTrendResult.newPct}%)</span>
+                  </span>
+                </div>
+                <span className="text-[10px] text-gray-400 font-sans hidden sm:inline">Active Telemetry</span>
               </div>
             </div>
           </div>
@@ -1181,7 +1226,7 @@ export default function DashboardOverviewPage() {
                 const isHovered = hoveredCol === col.colIndex;
                 return (
                   <div
-                    key={col.id}
+                    key={col.colIndex}
                     onMouseEnter={() => setHoveredCol(col.colIndex)}
                     style={{ gap: "2.5px" }}
                     className="relative flex flex-col items-center cursor-pointer group py-0.5"
@@ -1254,34 +1299,43 @@ export default function DashboardOverviewPage() {
                       </div>
                     )}
 
-                    {/* 20 Discrete Square Cells Stacked Vertically */}
-                    {/* Top: Faint Background Screen Cells */}
-                    {Array.from({ length: col.emptyCells }).map((_, r) => (
-                      <div
-                        key={`emp-${r}`}
-                        className="w-full aspect-square rounded-[1.5px] bg-[#f8fafc] border border-gray-100/70 transition-colors"
-                      />
-                    ))}
+                    {/* Option 1: Tactile Phosphor Decay / Matrix Stagger */}
+                    <div className="w-full flex flex-col justify-end" style={{ gap: "2.5px" }}>
+                      {Array.from({ length: 20 }).map((_, r) => {
+                        const bottomIndex = 19 - r;
+                        const isActive = bottomIndex < col.activeCells;
+                        const isNew = bottomIndex >= col.activeCells && bottomIndex < (col.activeCells + col.newCells);
+                        const isFilled = isActive || isNew;
 
-                    {/* Middle: Light Gray New User Cells (flat stationary hover) */}
-                    {Array.from({ length: col.newCells }).map((_, r) => (
-                      <div
-                        key={`new-${r}`}
-                        className={`w-full aspect-square rounded-[1.5px] transition-colors duration-150 ${
-                          isHovered ? "bg-[#94a3b8]" : "bg-[#cbd5e1]"
-                        }`}
-                      />
-                    ))}
+                        // Stagger delay: 18ms cascade when rising, 18ms decay when dropping
+                        const staggerDelay = isFilled
+                          ? `${bottomIndex * 18}ms`
+                          : `${Math.max(0, 19 - bottomIndex) * 18}ms`;
 
-                    {/* Bottom: Solid Black Existing User Cells (flat stationary hover) */}
-                    {Array.from({ length: col.activeCells }).map((_, r) => (
-                      <div
-                        key={`act-${r}`}
-                        className={`w-full aspect-square rounded-[1.5px] transition-colors duration-150 ${
-                          isHovered ? "bg-zinc-800" : "bg-black"
-                        }`}
-                      />
-                    ))}
+                        return (
+                          <div
+                            key={`cell-${col.colIndex}-${r}`}
+                            className="relative w-full aspect-square rounded-[1.5px] bg-[#f8fafc] border border-gray-100/70 overflow-hidden"
+                          >
+                            <div
+                              style={{
+                                transitionDelay: staggerDelay,
+                                transitionDuration: isFilled ? "200ms" : "100ms",
+                              }}
+                              className={`w-full h-full rounded-[1.5px] matrix-stagger-cell ${
+                                isFilled
+                                  ? `scale-100 opacity-100 ${
+                                      isActive
+                                        ? isHovered ? "bg-zinc-800" : "bg-black"
+                                        : isHovered ? "bg-[#94a3b8]" : "bg-[#cbd5e1]"
+                                    }`
+                                  : "scale-75 opacity-0 pointer-events-none"
+                              }`}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -1349,36 +1403,26 @@ export default function DashboardOverviewPage() {
                 </svg>
               </button>
             </div>
-            {/* Revenue Title, Amount, Date dropdown, and AI banner */}
+            {/* Revenue Title, Amount, Date dropdown, and Design 2 Metadata Strip */}
             {isDashboardLoading ? (
               <div className="space-y-3 mt-3 select-none">
                 <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <SkeletonBone width={110} height={12} borderRadius={4} />
-                    <SkeletonBone width={90} height={24} borderRadius={6} />
-                  </div>
+                  <SkeletonBone width={120} height={28} borderRadius={6} />
                   <SkeletonBone width={95} height={26} borderRadius={10} />
                 </div>
-                {/* AI Insight Shimmer Banner */}
-                <div className="bg-[#f8f9fa] border border-gray-200/90 rounded-xl p-2.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <SkeletonBone width={16} height={16} borderRadius={99} />
-                    <SkeletonBone width={180} height={12} borderRadius={4} />
-                  </div>
-                  <SkeletonBone width={75} height={18} borderRadius={99} />
+                <div className="pt-2 border-t border-gray-100 flex items-center gap-3">
+                  <SkeletonBone width={140} height={14} borderRadius={4} />
+                  <SkeletonBone width={120} height={14} borderRadius={4} />
                 </div>
               </div>
             ) : (
               <>
+                {/* Main Row: Hero Number on Left + Date Dropdown on Right */}
                 <div className="mt-3 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-gray-400 block">
-                      Revenue by Category
-                    </span>
-                    <span className="text-xl font-bold text-gray-900 font-mono">
-                      ${revenueBreakdownResult.totalCategoryRevenue.toLocaleString()}
-                    </span>
+                  <div className="text-2xl font-bold text-gray-900 font-mono tracking-tight">
+                    ${revenueBreakdownResult.totalCategoryRevenue.toLocaleString()}
                   </div>
+
                   {/* Sub-date dropdown */}
                   <div className="relative">
                     <button
@@ -1386,7 +1430,7 @@ export default function DashboardOverviewPage() {
                         e.stopPropagation();
                         setIsPeriodDropdownOpen(!isPeriodDropdownOpen);
                       }}
-                      className="flex items-center gap-1 text-xs text-gray-500 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 text-xs text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
                     >
                       <svg
                         className="w-3.5 h-3.5 text-gray-400"
@@ -1449,53 +1493,24 @@ export default function DashboardOverviewPage() {
                   </div>
                 </div>
 
-                {/* AI Insight Clickable Banner */}
-                <div
-                  onClick={() => setIsAiModalOpen(true)}
-                  className="mt-3 bg-[#f8f9fa] hover:bg-gray-100 border border-gray-200/90 rounded-xl p-2.5 flex items-center justify-between cursor-pointer transition-all shadow-xs"
-                >
-                  <div className="flex items-center gap-2 text-xs font-medium text-gray-800">
-                    <span className="text-amber-500 text-sm">✨</span>
-                    <span>Get AI insight for better analysis</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        currentCompany.aiTier === "Outperforming"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : currentCompany.aiTier === "Moderate"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-rose-100 text-rose-800"
-                      }`}
-                    >
-                      {currentCompany.aiTier}
+                {/* Dedicated Hairline Metadata Strip (Design 2: Exact Base MRR & Expansion shares) */}
+                <div className="mt-3 pt-2 border-t border-gray-100 flex items-center text-[11px] font-mono">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-gray-900 whitespace-nowrap">
+                      <span className="w-2 h-2 rounded-full bg-black flex-shrink-0"></span>
+                      <span className="font-semibold text-gray-700">Base:</span>
+                      <span>${Math.round(revenueBreakdownResult.totalCategoryRevenue * 0.65).toLocaleString()}</span>
+                      <span className="text-gray-400 text-[10px]">(65%)</span>
                     </span>
-                    <svg
-                      className="w-3.5 h-3.5 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M9 5l7 7-7 7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                      ></path>
-                    </svg>
+                    <span className="text-gray-300">·</span>
+                    <span className="inline-flex items-center gap-1.5 text-gray-700 whitespace-nowrap">
+                      <span className="w-2 h-2 rounded-full bg-[#cbd5e1] border border-gray-300 flex-shrink-0"></span>
+                      <span className="font-semibold text-gray-600">Expansion:</span>
+                      <span>${(revenueBreakdownResult.totalCategoryRevenue - Math.round(revenueBreakdownResult.totalCategoryRevenue * 0.65)).toLocaleString()}</span>
+                      <span className="text-gray-400 text-[10px]">(35%)</span>
+                    </span>
                   </div>
                 </div>
-
-                {/* High Churn Alert Warning Banner */}
-                {currentCompany.highChurnWarning && (
-                  <div className="mt-2.5 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-2">
-                    <span className="text-sm flex-shrink-0">⚠️</span>
-                    <span className="font-semibold">
-                      High Churn Alert: {currentCompany.churnRate} exceeds safe
-                      threshold (&lt;10%).
-                    </span>
-                  </div>
-                )}
               </>
             )}
           </div>
@@ -1522,6 +1537,12 @@ export default function DashboardOverviewPage() {
               >
                 {revenueBreakdownResult.bars.map((bar, idx) => {
                   const isHovered = hoveredRevenueBar === bar.id;
+
+                  // Option 3: Center-Out Harmonic Radial Ripple (bar 5 is center: indices 0..10)
+                  const centerDist = Math.abs(idx - 5);
+                  const delay = `${centerDist * 22}ms`;
+                  const duration = "240ms";
+
                   return (
                     <div
                       key={bar.id}
@@ -1529,52 +1550,75 @@ export default function DashboardOverviewPage() {
                       onMouseLeave={() => setHoveredRevenueBar(null)}
                       className="relative flex flex-col items-center gap-1 w-3 py-1 cursor-pointer group select-none"
                     >
-                      {/* Hover Floating Tooltip */}
+                      {/* Floating Tooltip Callout (ONLY visible when hovered) */}
                       {isHovered && (
                         <div
-                          className={`absolute bottom-full mb-2 ${
-                            idx > 6 ? "-left-28" : "-right-24"
-                          } z-30 bg-white/95 backdrop-blur-sm border border-gray-200 rounded-xl px-2.5 py-1.5 shadow-floating text-left min-w-[124px] pointer-events-none transition-all animate-in fade-in zoom-in-95`}
+                          className={`absolute bottom-full mb-3 ${
+                            idx <= 2
+                              ? "left-0 -translate-x-1"
+                              : idx >= 8
+                              ? "right-0 translate-x-1"
+                              : "left-1/2 -translate-x-1/2"
+                          } z-30 bg-white/95 backdrop-blur-md border border-gray-200/90 rounded-2xl p-3 shadow-floating text-left min-w-[138px] pointer-events-none select-none transition-all duration-200 animate-in fade-in zoom-in-95`}
                         >
-                          <div className="text-[11px] font-bold text-gray-800">
-                            {bar.date}
+                          <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-1.5 mb-1.5">
+                            <span className="text-[11px] font-bold text-gray-900 font-mono tracking-tight">
+                              {bar.date}
+                            </span>
+                            <span className="text-[9px] font-mono font-semibold text-gray-400 uppercase">
+                              Telemetry
+                            </span>
                           </div>
-                          <div className="mt-1 space-y-0.5 text-[10px]">
-                            <div className="flex items-center justify-between gap-2 text-gray-500">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-gray-400"></span>{" "}
-                                Expansion
+                          <div className="space-y-1.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-3 text-gray-500 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full border border-gray-300 bg-[#cbd5e1]"></span>
+                                <span className="font-medium text-gray-600">Expansion</span>
                               </span>
-                              <span className="font-semibold text-gray-900 font-mono">
+                              <span className="font-bold text-gray-900 font-mono">
                                 {bar.expansion}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between gap-2 text-gray-500">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-black"></span>{" "}
-                                Base MRR
+                            <div className="flex items-center justify-between gap-3 text-gray-500 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-black"></span>
+                                <span className="font-medium text-gray-600">Base MRR</span>
                               </span>
-                              <span className="font-semibold text-gray-900 font-mono">
+                              <span className="font-bold text-gray-900 font-mono">
                                 {bar.base}
                               </span>
                             </div>
-                            <div className="pt-1 mt-1 border-t border-gray-100 flex items-center justify-between font-bold text-gray-900 font-mono">
-                              <span>Total:</span>
-                              <span>{bar.total}</span>
+                            <div className="pt-1.5 mt-1 border-t border-gray-100 flex items-center justify-between font-bold text-gray-900 font-mono text-[11px]">
+                              <span className="text-gray-600 font-medium">Total:</span>
+                              <span className="text-gray-900">{bar.total}</span>
                             </div>
                           </div>
                         </div>
                       )}
 
+                      {/* Top Segment: Slate Expansion with Option 3 harmonic ripple + spark */}
                       <div
-                        style={{ height: `${bar.topPx}px` }}
-                        className={`w-1.5 bg-[#cbd5e1] rounded-t-sm transition-colors duration-200 ${
+                        key={`spark-${selectedCategoryPeriod}-${bar.id}`}
+                        style={{
+                          height: `${bar.topPx}px`,
+                          transitionDuration: duration,
+                          transitionDelay: delay,
+                          transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        }}
+                        className={`w-1.5 bg-[#cbd5e1] rounded-t-sm needle-opt3-ripple needle-opt3-spark ${
                           isHovered ? "bg-gray-400" : "group-hover:bg-gray-300"
                         }`}
                       ></div>
+
+                      {/* Bottom Segment: Black Base MRR with Option 3 harmonic ripple */}
                       <div
-                        style={{ height: `${bar.botPx}px` }}
-                        className={`w-1.5 bg-black rounded-b-sm transition-colors duration-200 ${
+                        style={{
+                          height: `${bar.botPx}px`,
+                          transitionDuration: duration,
+                          transitionDelay: delay,
+                          transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+                        }}
+                        className={`w-1.5 bg-black rounded-b-sm needle-opt3-ripple ${
                           isHovered ? "bg-zinc-800" : ""
                         }`}
                       ></div>
