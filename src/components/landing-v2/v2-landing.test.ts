@@ -46,6 +46,8 @@ test('V2CockpitShowcase centers heading cleanly and renders dense 36-col Matrix 
   assert.ok(!src.includes('Open Live Workspace'), 'redundant floating cockpit header button must be removed');
   assert.ok(src.includes('RollingNumber'), 'must use GSAP RollingNumber odometer digits');
   assert.ok(src.includes('Total Users') && src.includes('Existing User') && src.includes('New User'), 'matrix hover tooltip must match /dashboard');
+  assert.ok(src.includes('border-l border-dashed border-gray-400') && src.includes('ring-2 ring-white'), 'matrix hover must render /dashboard vertical guideline and focal tracking dot');
+  assert.ok(!src.includes('bg-[#059669]'), 'matrix and needle hover colors must stay monochrome zinc/black like /dashboard');
   assert.ok(src.includes('hoveredNeedle') && src.includes('Telemetry') && src.includes('Base MRR'), 'revenue breakdown needle hover tooltip must match /dashboard');
   assert.ok(src.includes('useGSAP(') && src.includes('scope:') && src.includes('contextSafe'));
   assert.ok(src.includes('gsap.matchMedia()'));
@@ -53,6 +55,8 @@ test('V2CockpitShowcase centers heading cleanly and renders dense 36-col Matrix 
 
   const rolling = fs.readFileSync(path.join(v2Dir, 'RollingNumber.tsx'), 'utf8');
   assert.ok(rolling.includes('yPercent') && rolling.includes('gsap.matchMedia()'));
+  assert.ok(rolling.includes('h-[11.5em]') && rolling.includes('inline-block h-[1.15em]'), 'digit reel must have explicit 10x slot height inside non-stretching inline-block');
+  assert.ok(rolling.includes('prevDigitsRef'), 'rolling digits must track previous slot digits for bidirectional up/down rolling');
 });
 
 test('V2WorkspaceTour renders standalone single-layer dashboard cards with integrated vertical rail and authentic headers', () => {

@@ -195,6 +195,7 @@ export const COCKPIT_MATRIX_SERIES: Record<
     readonly headline: string;
     readonly existingTotal: string;
     readonly newTotal: string;
+    readonly ticks: ReadonlyArray<string>;
     readonly monthLabels: ReadonlyArray<string>;
     readonly cols: ReadonlyArray<CockpitMatrixCol>;
   }
@@ -203,6 +204,7 @@ export const COCKPIT_MATRIX_SERIES: Record<
     headline: "$46,840",
     existingTotal: "$34,120",
     newTotal: "$12,720",
+    ticks: ["260", "200", "130", "65", "0"],
     monthLabels: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
     cols: toMatrixCols(WEEKLY_RAW, 165, 18),
   },
@@ -210,6 +212,7 @@ export const COCKPIT_MATRIX_SERIES: Record<
     headline: "$184,920",
     existingTotal: "$136,400",
     newTotal: "$48,520",
+    ticks: ["600", "450", "300", "150", "0"],
     monthLabels: ["SEP", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR"],
     cols: toMatrixCols(MONTHLY_RAW, 540, 42),
   },
@@ -217,6 +220,7 @@ export const COCKPIT_MATRIX_SERIES: Record<
     headline: "$2,219,040",
     existingTotal: "$1,688,400",
     newTotal: "$530,640",
+    ticks: ["2.2k", "1.6k", "1.1k", "550", "0"],
     monthLabels: ["Q1", "Q2", "Q3", "Q4", "Q1", "Q2", "Q3"],
     cols: toMatrixCols(YEARLY_RAW, 6420, 145),
   },
@@ -240,6 +244,8 @@ export const COCKPIT_BREAKDOWN_SERIES: Record<
   BreakdownPeriod,
   {
     readonly total: string;
+    readonly baseTotal: string;
+    readonly expansionTotal: string;
     readonly baseShare: string;
     readonly expansionShare: string;
     readonly startDate: string;
@@ -248,7 +254,9 @@ export const COCKPIT_BREAKDOWN_SERIES: Record<
   }
 > = {
   "30D": {
-    total: "$228.4k",
+    total: "$228,400",
+    baseTotal: "$148,460",
+    expansionTotal: "$79,940",
     baseShare: "65%",
     expansionShare: "35%",
     startDate: "1 JAN",
@@ -256,7 +264,9 @@ export const COCKPIT_BREAKDOWN_SERIES: Record<
     bars: COCKPIT_NEEDLE_BARS,
   },
   "90D": {
-    total: "$642.8k",
+    total: "$642,800",
+    baseTotal: "$398,536",
+    expansionTotal: "$244,264",
     baseShare: "62%",
     expansionShare: "38%",
     startDate: "1 NOV",
@@ -276,7 +286,9 @@ export const COCKPIT_BREAKDOWN_SERIES: Record<
     ],
   },
   YTD: {
-    total: "$2.22M",
+    total: "$2,219,040",
+    baseTotal: "$1,331,424",
+    expansionTotal: "$887,616",
     baseShare: "60%",
     expansionShare: "40%",
     startDate: "Q1 2024",

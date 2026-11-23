@@ -301,11 +301,29 @@ export function V2CockpitShowcase() {
                 </div>
               </div>
 
-              {/* Dense 36-col x 14-row Interactive Matrix with Exact /dashboard Hover Tooltip */}
-              <div className="mt-4">
+              {/* Dense 36-col x 14-row Interactive Matrix — 100% faithful to /dashboard */}
+              <div
+                onMouseLeave={() => setHoveredCol(null)}
+                className="relative mt-4 select-none border-t border-dashed border-gray-100 pt-4 pb-1"
+              >
+                {/* Background Scale Ticks & Horizontal Dashed Gridlines matching /dashboard */}
                 <div
-                  onMouseLeave={() => setHoveredCol(null)}
-                  className="grid gap-[2.5px]"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-4 bottom-8 flex flex-col justify-between font-mono text-[10px] text-gray-300"
+                >
+                  {activeSeries.ticks.map((tick, idx) => (
+                    <div
+                      key={`${tick}-${idx}`}
+                      className="flex w-full items-center border-b border-dashed border-gray-100/80 pb-0.5"
+                    >
+                      <span className="w-7 pr-2 text-right font-mono text-gray-400">{tick}</span>
+                      <div className="flex-1 border-b border-dashed border-gray-100/80" />
+                    </div>
+                  ))}
+                </div>
+
+                <div
+                  className="relative grid w-full items-end gap-[2.5px] pt-2 pr-2 pl-9"
                   style={{ gridTemplateColumns: "repeat(36, minmax(0, 1fr))" }}
                   role="img"
                   aria-label={`Interactive Sales Trend matrix cell block chart for ${timeframe} view`}
@@ -316,12 +334,27 @@ export function V2CockpitShowcase() {
                       <div
                         key={col.colIndex}
                         onMouseEnter={() => setHoveredCol(col.colIndex)}
-                        className="relative flex cursor-crosshair flex-col gap-[2.5px]"
+                        className="group relative flex cursor-pointer flex-col items-center py-0.5"
                       >
+                        {/* Exact /dashboard Dashed Vertical Guideline */}
+                        {isHovered && (
+                          <div className="pointer-events-none absolute -top-3 bottom-0 z-10 w-px border-l border-dashed border-gray-400" />
+                        )}
+
+                        {/* Exact /dashboard Focal Tracking Dot at Active/New Boundary */}
+                        {isHovered && (
+                          <div
+                            style={{
+                              bottom: `calc((${col.activeCells} / ${MATRIX_ROWS}) * 100% - 4px)`,
+                            }}
+                            className="pointer-events-none absolute z-20 h-2.5 w-2.5 rounded-full bg-black ring-2 ring-white shadow-xs"
+                          />
+                        )}
+
                         {/* Exact /dashboard Floating Tooltip Callout */}
                         {isHovered && (
                           <div
-                            className={`pointer-events-none absolute bottom-full z-30 mb-3 w-max min-w-[185px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3.5 text-left shadow-floating backdrop-blur-md ${
+                            className={`pointer-events-none absolute bottom-full z-30 mb-3.5 w-max min-w-[185px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3.5 text-left shadow-floating backdrop-blur-md transition-all ${
                               col.colIndex <= 6
                                 ? "left-0"
                                 : col.colIndex >= 29
@@ -331,7 +364,7 @@ export function V2CockpitShowcase() {
                           >
                             <div className="mb-2.5 flex items-baseline justify-between gap-3 border-b border-gray-100 pb-2">
                               <div>
-                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                                   Total Users
                                 </span>
                                 <span className="font-mono text-sm font-bold tracking-tight text-gray-900 tabular-nums">
@@ -339,7 +372,7 @@ export function V2CockpitShowcase() {
                                 </span>
                               </div>
                               <div className="text-right">
-                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                                   Revenue
                                 </span>
                                 <span className="font-mono text-xs font-bold text-gray-800 tabular-nums">
@@ -370,46 +403,44 @@ export function V2CockpitShowcase() {
                           </div>
                         )}
 
-                        {Array.from({ length: MATRIX_ROWS }).map((_, r) => {
-                          const bottomIdx = MATRIX_ROWS - 1 - r;
-                          const isActive = bottomIdx < col.activeCells;
-                          const isNew =
-                            bottomIdx >= col.activeCells &&
-                            bottomIdx < col.activeCells + col.newCells;
-                          const isFilled = isActive || isNew;
+                        <div className="flex w-full flex-col justify-end gap-[2.5px]">
+                          {Array.from({ length: MATRIX_ROWS }).map((_, r) => {
+                            const bottomIdx = MATRIX_ROWS - 1 - r;
+                            const isActive = bottomIdx < col.activeCells;
+                            const isNew =
+                              bottomIdx >= col.activeCells &&
+                              bottomIdx < col.activeCells + col.newCells;
+                            const isFilled = isActive || isNew;
 
-                          return (
-                            <div
-                              key={r}
-                              className={`aspect-square w-full rounded-[1.5px] border transition-colors ${
-                                isHovered
-                                  ? "border-gray-200 bg-gray-100/70"
-                                  : "border-gray-100/80 bg-[#f8fafc]"
-                              }`}
-                            >
-                              {isFilled && (
-                                <div
-                                  className={`v2-matrix-filled h-full w-full rounded-[1.5px] transition-colors will-change-transform ${
-                                    isActive
-                                      ? isHovered
-                                        ? "bg-[#059669]"
-                                        : "bg-black"
-                                      : isHovered
-                                        ? "bg-[#94a3b8]"
-                                        : "bg-[#cbd5e1]"
-                                  }`}
-                                />
-                              )}
-                            </div>
-                          );
-                        })}
+                            return (
+                              <div
+                                key={r}
+                                className="relative aspect-square w-full overflow-hidden rounded-[1.5px] border border-gray-100/70 bg-[#f8fafc]"
+                              >
+                                {isFilled && (
+                                  <div
+                                    className={`v2-matrix-filled h-full w-full rounded-[1.5px] transition-colors will-change-transform ${
+                                      isActive
+                                        ? isHovered
+                                          ? "bg-zinc-800"
+                                          : "bg-black"
+                                        : isHovered
+                                          ? "bg-[#94a3b8]"
+                                          : "bg-[#cbd5e1]"
+                                    }`}
+                                  />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })}
                 </div>
 
                 {/* Dashed X-Axis Month Labels (active month underlines on hover like /dashboard) */}
-                <div className="mt-2.5 flex w-full border-t border-dashed border-gray-200/90 pt-1.5">
+                <div className="mt-2 flex w-full border-t border-dashed border-gray-100/90 pt-1 pr-2 pl-9">
                   {activeSeries.monthLabels.map((lbl, idx) => {
                     const isMonthActive =
                       hoveredCol !== null &&
@@ -420,7 +451,7 @@ export function V2CockpitShowcase() {
                         className={`flex-1 text-center font-mono text-[10px] uppercase tracking-wider transition-all select-none ${
                           isMonthActive
                             ? "font-bold text-gray-900 underline decoration-2 underline-offset-4"
-                            : "font-semibold text-gray-500"
+                            : "font-semibold text-gray-400"
                         }`}
                       >
                         {lbl}
@@ -470,20 +501,31 @@ export function V2CockpitShowcase() {
                   />
                 </div>
 
-                <div className="mt-3 flex items-center gap-4 border-t border-gray-100 pt-2.5 font-mono text-[11px] tabular-nums">
-                  <span className="inline-flex items-center gap-1.5 text-gray-900">
-                    <span className="h-2 w-2 rounded-full bg-black" aria-hidden="true" />
-                    Base MRR <span className="text-gray-500">({activeBreakdown.baseShare})</span>
+                {/* Exact /dashboard Hairline Metadata Strip */}
+                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-gray-100 pt-2.5 font-mono text-[11px] tabular-nums">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-gray-900">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-black" aria-hidden="true" />
+                    <span className="font-semibold text-gray-700">Base:</span>
+                    <RollingNumber value={activeBreakdown.baseTotal} className="text-gray-900" />
+                    <span className="text-[10px] text-gray-400">({activeBreakdown.baseShare})</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-gray-600">
-                    <span className="h-2 w-2 rounded-full bg-[#cbd5e1]" aria-hidden="true" />
-                    Expansion <span className="text-gray-500">({activeBreakdown.expansionShare})</span>
+                  <span className="text-gray-300" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-gray-700">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full border border-gray-300 bg-[#cbd5e1]"
+                      aria-hidden="true"
+                    />
+                    <span className="font-semibold text-gray-600">Exp:</span>
+                    <RollingNumber value={activeBreakdown.expansionTotal} className="text-gray-800" />
+                    <span className="text-[10px] text-gray-400">({activeBreakdown.expansionShare})</span>
                   </span>
                 </div>
               </div>
 
-              {/* Grounded Needle Canvas with Exact /dashboard Hover Tooltip */}
-              <div className="mt-4 flex flex-col justify-end">
+              {/* Grounded Needle Canvas with Exact /dashboard Tip-Anchored Hover Tooltip */}
+              <div className="mt-4 flex flex-col justify-end select-none">
                 <div className="relative h-[206px]">
                   <div
                     aria-hidden="true"
@@ -491,15 +533,15 @@ export function V2CockpitShowcase() {
                   >
                     {[0, 1, 2, 3, 4].map((g) => (
                       <div key={g} className="flex w-full items-center">
-                        <span className="mr-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-300 opacity-75" />
-                        <div className="flex-1 border-b border-dashed border-gray-200/80" />
+                        <span className="mr-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-300 opacity-70" />
+                        <div className="flex-1 border-b border-dashed border-gray-200/70" />
                       </div>
                     ))}
                   </div>
 
                   <div
                     onMouseLeave={() => setHoveredNeedle(null)}
-                    className="relative z-10 flex h-full items-end justify-between px-3 pb-[2px]"
+                    className="relative z-10 flex h-full items-end justify-between px-2 pb-[2px]"
                     role="img"
                     aria-label={`Interactive Revenue Breakdown needle bars for ${breakdownPeriod}`}
                   >
@@ -509,75 +551,79 @@ export function V2CockpitShowcase() {
                         <div
                           key={bar.id}
                           onMouseEnter={() => setHoveredNeedle(idx)}
-                          className="group relative flex h-full w-4 cursor-crosshair flex-col items-center justify-end gap-[2px]"
+                          className="group flex h-full w-4 cursor-pointer flex-col items-center justify-end py-0.5 select-none"
                         >
-                          {/* Exact /dashboard Floating Needle Tooltip */}
-                          {isHovered && (
-                            <div
-                              className={`pointer-events-none absolute bottom-full z-30 mb-3 min-w-[144px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3 text-left shadow-floating backdrop-blur-md ${
-                                idx <= 2
-                                  ? "left-0 -translate-x-1"
-                                  : idx >= 8
-                                    ? "right-0 translate-x-1"
-                                    : "left-1/2 -translate-x-1/2"
-                              }`}
-                            >
-                              <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-gray-100 pb-1.5">
-                                <span className="font-mono text-[11px] font-bold tracking-tight text-gray-900">
-                                  {bar.date}
-                                </span>
-                                <span className="font-mono text-[10px] font-semibold uppercase text-gray-500">
-                                  Telemetry
-                                </span>
+                          {/* Inner Needle Stack: anchors floating tooltip right above each bar's tip like /dashboard */}
+                          <div className="relative flex flex-col items-center gap-1">
+                            {isHovered && (
+                              <div
+                                className={`pointer-events-none absolute bottom-full z-30 mb-3 min-w-[138px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3 text-left shadow-floating backdrop-blur-md transition-all duration-150 ${
+                                  idx <= 2
+                                    ? "left-0 -translate-x-1"
+                                    : idx >= 8
+                                      ? "right-0 translate-x-1"
+                                      : "left-1/2 -translate-x-1/2"
+                                }`}
+                              >
+                                <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-gray-100 pb-1.5">
+                                  <span className="font-mono text-[11px] font-bold tracking-tight text-gray-900">
+                                    {bar.date}
+                                  </span>
+                                  <span className="font-mono text-[10px] font-semibold uppercase text-gray-400">
+                                    Telemetry
+                                  </span>
+                                </div>
+                                <div className="space-y-1.5 text-[11px]">
+                                  <div className="flex items-center justify-between gap-3 whitespace-nowrap text-gray-500">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <span className="h-2 w-2 rounded-full border border-gray-300 bg-[#cbd5e1]" />
+                                      <span className="font-medium text-gray-600">Expansion</span>
+                                    </span>
+                                    <span className="font-mono font-bold text-gray-900 tabular-nums">
+                                      {bar.expansion}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-3 whitespace-nowrap text-gray-500">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <span className="h-2 w-2 rounded-full bg-black" />
+                                      <span className="font-medium text-gray-600">Base MRR</span>
+                                    </span>
+                                    <span className="font-mono font-bold text-gray-900 tabular-nums">
+                                      {bar.base}
+                                    </span>
+                                  </div>
+                                  <div className="mt-1 flex items-center justify-between border-t border-gray-100 pt-1.5 font-mono text-[11px] font-bold text-gray-900 tabular-nums">
+                                    <span className="font-medium text-gray-600">Total:</span>
+                                    <span className="text-gray-900">{bar.total}</span>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="space-y-1.5 text-[11px]">
-                                <div className="flex items-center justify-between gap-3 whitespace-nowrap text-gray-500">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <span className="h-2 w-2 rounded-full border border-gray-300 bg-[#cbd5e1]" />
-                                    <span className="font-medium text-gray-600">Expansion</span>
-                                  </span>
-                                  <span className="font-mono font-bold text-gray-900 tabular-nums">
-                                    {bar.expansion}
-                                  </span>
-                                </div>
-                                <div className="flex items-center justify-between gap-3 whitespace-nowrap text-gray-500">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <span className="h-2 w-2 rounded-full bg-black" />
-                                    <span className="font-medium text-gray-600">Base MRR</span>
-                                  </span>
-                                  <span className="font-mono font-bold text-gray-900 tabular-nums">
-                                    {bar.base}
-                                  </span>
-                                </div>
-                                <div className="mt-1 flex items-center justify-between border-t border-gray-100 pt-1.5 font-mono text-[11px] font-bold text-gray-900 tabular-nums">
-                                  <span className="font-sans font-medium text-gray-600">Total:</span>
-                                  <span>{bar.total}</span>
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                            )}
 
-                          <div
-                            style={{ height: `${bar.expansionPx}px` }}
-                            className={`v2-needle-seg w-1.5 rounded-t-sm transition-colors will-change-transform ${
-                              isHovered ? "bg-[#94a3b8]" : "bg-[#cbd5e1]"
-                            }`}
-                          />
-                          <div
-                            style={{ height: `${bar.basePx}px` }}
-                            className={`v2-needle-seg w-1.5 rounded-b-sm transition-colors will-change-transform ${
-                              isHovered ? "bg-[#059669]" : "bg-black"
-                            }`}
-                          />
+                            {/* Top Segment: Slate Expansion matching /dashboard hover */}
+                            <div
+                              style={{ height: `${bar.expansionPx}px` }}
+                              className={`v2-needle-seg w-1.5 rounded-t-sm transition-colors will-change-transform ${
+                                isHovered ? "bg-gray-400" : "bg-[#cbd5e1]"
+                              }`}
+                            />
+                            {/* Bottom Segment: Black Base MRR matching /dashboard hover */}
+                            <div
+                              style={{ height: `${bar.basePx}px` }}
+                              className={`v2-needle-seg w-1.5 rounded-b-sm transition-colors will-change-transform ${
+                                isHovered ? "bg-zinc-800" : "bg-black"
+                              }`}
+                            />
+                          </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between pt-1.5 font-mono text-[10px] text-gray-500 tabular-nums">
+                <div className="mt-2.5 flex items-center justify-between pt-1.5 font-mono text-[10px] text-gray-400 tabular-nums">
                   <span className="shrink-0">{activeBreakdown.startDate}</span>
-                  <div className="mx-3 flex-1 border-b border-dotted border-gray-300" />
+                  <div className="mx-3 flex-1 border-b border-dotted border-gray-200" />
                   <span className="shrink-0">{activeBreakdown.endDate}</span>
                 </div>
               </div>

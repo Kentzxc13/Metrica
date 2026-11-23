@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
@@ -13,9 +13,10 @@ interface RollingNumberProps {
 }
 
 /**
- * Mechanical odometer / rolling-digit counter powered by GSAP `yPercent`.
- * Smoothly rolls individual 0–9 digit reels vertically whenever `value` updates
- * or enters the viewport, while honoring `prefers-reduced-motion: reduce`.
+ * Mechanical bidirectional odometer / rolling-digit counter powered by GSAP `yPercent`.
+ * Each digit viewport is an `inline-block` (`1.15em` tall) clipping a 10-row (`11.5em`)
+ * strip so `-digit * 10%` shifts by an exact whole row with zero vertical clipping.
+ * Tracks previous digit per right-aligned slot so updates roll both UP and DOWN.
  */
 export function RollingNumber({
   value,
@@ -24,6 +25,7 @@ export function RollingNumber({
 }: RollingNumberProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const hasPlayedScrollRef = useRef<boolean>(false);
+  const prevDigitsRef = useRef<Map<string, number>>(new Map());
   const chars = value.split("");
 
   useGSAP(
@@ -35,52 +37,50 @@ export function RollingNumber({
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
         reels.forEach((reel) => {
+          const posKey = reel.dataset.pos ?? "0";
           const targetDigit = Number(reel.dataset.digit ?? "0");
           gsap.set(reel, { yPercent: -targetDigit * 10 });
+          prevDigitsRef.current.set(posKey, targetDigit);
         });
       });
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const rollToTargets = (fromZero: boolean) => {
           reels.forEach((reel, idx) => {
+            const posKey = reel.dataset.pos ?? String(idx);
             const targetDigit = Number(reel.dataset.digit ?? "0");
-            const targetY = -targetDigit * 10;
-            if (fromZero) {
+            const prevDigit = prevDigitsRef.current.get(posKey);
+            const startDigit = fromZero || prevDigit === undefined ? 0 : prevDigit;
+
+            if (startDigit === targetDigit && !fromZero) {
+              gsap.set(reel, { yPercent: -targetDigit * 10 });
+            } else {
               gsap.fromTo(
                 reel,
-                { yPercent: 0 },
+                { yPercent: -startDigit * 10 },
                 {
-                  yPercent: targetY,
-                  duration: 0.72,
-                  delay: idx * 0.035,
+                  yPercent: -targetDigit * 10,
+                  duration: fromZero ? 0.72 : 0.56,
+                  delay: idx * 0.03,
                   ease: "power3.out",
                   overwrite: "auto",
                 }
               );
-            } else {
-              gsap.to(reel, {
-                yPercent: targetY,
-                duration: 0.58,
-                delay: idx * 0.028,
-                ease: "power3.out",
-                overwrite: "auto",
-              });
             }
+
+            prevDigitsRef.current.set(posKey, targetDigit);
           });
         };
 
         if (animateOnScroll && !hasPlayedScrollRef.current) {
           gsap.set(reels, { yPercent: 0 });
-          gsap.to({}, {
-            duration: 0.01,
-            scrollTrigger: {
-              trigger: rootRef.current,
-              start: "top 86%",
-              once: true,
-              onEnter: () => {
-                hasPlayedScrollRef.current = true;
-                rollToTargets(true);
-              },
+          ScrollTrigger.create({
+            trigger: rootRef.current,
+            start: "top 92%",
+            once: true,
+            onEnter: () => {
+              hasPlayedScrollRef.current = true;
+              rollToTargets(true);
             },
           });
         } else {
@@ -95,33 +95,40 @@ export function RollingNumber({
     <span
       ref={rootRef}
       aria-label={value}
-      className={`inline-flex items-baseline tabular-nums ${className}`}
+      className={`inline-flex items-center leading-none tabular-nums ${className}`}
     >
-      <span aria-hidden="true" className="inline-flex items-baseline">
+      <span aria-hidden="true" className="inline-flex items-center leading-none">
         {chars.map((char, idx) => {
           const isDigit = char >= "0" && char <= "9";
           if (!isDigit) {
             return (
-              <span key={`sep-${idx}-${char}`} className="inline-block">
+              <span
+                key={`sep-${idx}-${char}`}
+                className="inline-flex h-[1.15em] items-center leading-none"
+              >
                 {char}
               </span>
             );
           }
 
-          // Key digit reels from the right so changing string lengths ($46,840 -> $2,219,040)
-          // preserves stable ones/tens/hundreds slot identity for smooth rolling.
+          // Key digit reels from the right so changing string lengths ($46,840 <-> $2,219,040)
+          // preserves stable ones/tens/hundreds identity and rolls smoothly up or down.
           const rightPos = chars.length - idx;
           return (
             <span
               key={`digit-pos-${rightPos}`}
-              className="inline-flex h-[1.12em] overflow-hidden align-bottom leading-[1.12em]"
+              className="relative inline-block h-[1.15em] overflow-hidden align-middle leading-none"
             >
               <span
+                data-pos={String(rightPos)}
                 data-digit={char}
-                className="rolling-digit-reel flex flex-col will-change-transform"
+                className="rolling-digit-reel block h-[11.5em] will-change-transform"
               >
                 {DIGITS.map((d) => (
-                  <span key={d} className="block h-[1.12em] leading-[1.12em]">
+                  <span
+                    key={d}
+                    className="flex h-[1.15em] items-center justify-center leading-none"
+                  >
                     {d}
                   </span>
                 ))}
