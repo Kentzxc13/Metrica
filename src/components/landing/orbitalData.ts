@@ -4,23 +4,21 @@ export interface OrbitalNavLink {
   readonly badge?: string;
 }
 
-export type IntegrationIconId =
+export type VentureLogoId =
   | "stripe"
+  | "yc"
+  | "sequoia"
+  | "a16z"
   | "carta"
-  | "quickbooks"
-  | "netsuite"
-  | "plaid"
-  | "snowflake"
-  | "linear"
-  | "slack";
+  | "mercury"
+  | "openai"
+  | "notion";
 
 export interface OrbitalBadge {
-  readonly id: IntegrationIconId;
+  readonly id: VentureLogoId;
   readonly name: string;
-  readonly side: "left" | "right";
   readonly ring: "inner" | "outer";
-  readonly topPct: number;
-  readonly offsetPct: number;
+  readonly angleDeg: number;
 }
 
 export interface MatrixColumnData {
@@ -42,6 +40,18 @@ export interface OrbitalStackCard {
   readonly parityHash?: string;
 }
 
+export interface TrustWordmark {
+  readonly name: string;
+  readonly styleClass: string;
+}
+
+export const ORBITAL_RINGS = {
+  guideInnerRadius: 215,
+  innerRadius: 310,
+  outerRadius: 435,
+  guideOuterRadius: 545,
+} as const;
+
 export const ORBITAL_NAV_LINKS: ReadonlyArray<OrbitalNavLink> = [
   { label: "Telemetry", href: "/dashboard" },
   { label: "AI Screening", href: "/ai-screening", badge: "NEW" },
@@ -51,21 +61,23 @@ export const ORBITAL_NAV_LINKS: ReadonlyArray<OrbitalNavLink> = [
 ];
 
 export const ORBITAL_BADGES: ReadonlyArray<OrbitalBadge> = [
-  { id: "stripe", name: "Stripe", side: "left", ring: "inner", topPct: 16, offsetPct: 19 },
-  { id: "carta", name: "Carta", side: "left", ring: "outer", topPct: 37, offsetPct: 9.5 },
-  { id: "quickbooks", name: "QuickBooks", side: "left", ring: "inner", topPct: 50, offsetPct: 22.5 },
-  { id: "netsuite", name: "NetSuite", side: "left", ring: "outer", topPct: 68, offsetPct: 12 },
-  { id: "plaid", name: "Plaid", side: "right", ring: "inner", topPct: 16, offsetPct: 19 },
-  { id: "snowflake", name: "Snowflake", side: "right", ring: "outer", topPct: 37, offsetPct: 9.5 },
-  { id: "linear", name: "Linear", side: "right", ring: "inner", topPct: 50, offsetPct: 22.5 },
-  { id: "slack", name: "Slack", side: "right", ring: "outer", topPct: 68, offsetPct: 12 },
+  // Inner Orbit (R = 310px): balanced left/right arc placement
+  { id: "stripe", name: "Stripe", ring: "inner", angleDeg: -146 },
+  { id: "yc", name: "Y Combinator", ring: "inner", angleDeg: 152 },
+  { id: "sequoia", name: "Sequoia", ring: "inner", angleDeg: -34 },
+  { id: "openai", name: "OpenAI", ring: "inner", angleDeg: 28 },
+  // Outer Orbit (R = 435px): staggered perimeter arc placement
+  { id: "a16z", name: "a16z", ring: "outer", angleDeg: 184 },
+  { id: "carta", name: "Carta", ring: "outer", angleDeg: 136 },
+  { id: "mercury", name: "Mercury", ring: "outer", angleDeg: -4 },
+  { id: "notion", name: "Notion", ring: "outer", angleDeg: 44 },
 ];
 
 export const ORBITAL_STACK_CARDS: ReadonlyArray<OrbitalStackCard> = [
   {
     id: "cloudnest-expansion",
     entity: "CloudNest Inc.",
-    actionText: "added net expansion",
+    actionText: "net expansion",
     highlight: "+$4,250 MRR",
     meta: "5m ago · Stripe Webhook · Sales Trend",
     avatarInitials: "CN",
@@ -95,24 +107,25 @@ export const ORBITAL_STACK_CARDS: ReadonlyArray<OrbitalStackCard> = [
   },
   {
     id: "ledger-parity",
-    entity: "Metrica Compliance",
-    actionText: "verified webhook rail",
-    highlight: "100% Parity",
-    meta: "1h ago · #evt_9412 · SHA-256 Immutable Ledger",
-    avatarInitials: "MC",
+    entity: "Metrica Ledger",
+    actionText: "webhook parity",
+    highlight: "100% Synced",
+    meta: "1h ago · #evt_9412 · SHA-256 Audit Rail",
+    avatarInitials: "ML",
     avatarTone: "slate",
     kind: "ledger",
     parityHash: "sha256:9f2c",
   },
 ];
 
-export const ORBITAL_TRUST_LOGOS: ReadonlyArray<string> = [
-  "stripe",
-  "carta",
-  "QuickBooks",
-  "NetSuite",
-  "Plaid",
-  "snowflake",
-  "Linear",
-  "slack",
+export const ORBITAL_TRUST_LOGOS: ReadonlyArray<TrustWordmark> = [
+  { name: "Y Combinator", styleClass: "font-semibold tracking-[-0.02em] text-sm" },
+  { name: "SEQUOIA", styleClass: "font-semibold tracking-[0.14em] text-xs" },
+  { name: "a16z", styleClass: "font-bold tracking-[-0.04em] text-base" },
+  { name: "stripe", styleClass: "font-bold tracking-[-0.03em] text-base" },
+  { name: "carta", styleClass: "font-semibold tracking-[-0.02em] text-base" },
+  { name: "Mercury", styleClass: "font-medium tracking-[0.02em] text-sm" },
+  { name: "Ramp", styleClass: "font-semibold tracking-[-0.02em] text-sm" },
+  { name: "OpenAI", styleClass: "font-semibold tracking-[-0.02em] text-sm" },
+  { name: "Linear", styleClass: "font-medium tracking-[-0.015em] text-sm" },
 ];
