@@ -6,6 +6,7 @@ import { PinnedTelemetryStage } from "@/components/landing/PinnedTelemetryStage"
 import { CapabilitiesBento } from "@/components/landing/CapabilitiesBento";
 import { ClosingCta } from "@/components/landing/ClosingCta";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { VariantSwitcher } from "@/components/landing/VariantSwitcher";
 
 export const metadata: Metadata = {
   title: "Metrica — Financial Precision for Modern Venture Portfolios",
@@ -25,6 +26,7 @@ export default function LandingPage() {
         <ClosingCta />
       </main>
       <LandingFooter />
+      <VariantSwitcher active="v1" />
     </div>
   );
 }
