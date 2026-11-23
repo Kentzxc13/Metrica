@@ -41,7 +41,7 @@ export function V2TelemetryRibbon() {
     <div
       ref={ribbonRef}
       aria-label="Platform architecture guarantees"
-      className="overflow-x-clip bg-[#09090B] py-4 text-[#FAFAFA]"
+      className="overflow-x-clip border-b border-white/[0.08] bg-[#09090B] py-4 text-[#FAFAFA]"
     >
       <div className="v2-ribbon-track flex w-max items-center gap-8 px-6 will-change-transform">
         {items.map((label, idx) => (

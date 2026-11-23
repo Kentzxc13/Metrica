@@ -74,6 +74,8 @@ test('V2WorkspaceTour renders standalone single-layer dashboard cards with integ
   ]) {
     assert.ok(src.includes(exactHeader), `V2WorkspaceTour missing real dashboard header: ${exactHeader}`);
   }
+  assert.ok(src.includes('bg-[#09090B]'), 'V2WorkspaceTour must use the obsidian centerpiece stage');
+  assert.ok(src.includes('bg-white p-5 text-gray-900'), 'workspace cards must remain crisp authentic light-mode dashboard tables');
   assert.ok(src.includes('v2-tour-rail-fill'), 'must use integrated vertical progress rail');
   assert.ok(!src.includes('bg-[#f3f4f7] p-5'), 'must not nest white cards inside an outer gray container card');
   assert.ok(src.includes('motion-safe:sticky motion-safe:top-0') && !src.includes('pin: true'), 'must use zero-jump native CSS sticky with GSAP scrub instead of pin: true');
