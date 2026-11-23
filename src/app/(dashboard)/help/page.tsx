@@ -122,7 +122,7 @@ export default function HelpPage() {
                             </div>
                         </div>
                         <div className="mt-4 pt-2">
-                            <Link href="/" className="text-xs font-semibold text-gray-900 hover:text-black flex items-center gap-1 group">
+                            <Link href="/dashboard" className="text-xs font-semibold text-gray-900 hover:text-black flex items-center gap-1 group">
                                 <span>Open Dashboard</span>
                                 <span className="transition-transform group-hover:translate-x-0.5">→</span>
                             </Link>

@@ -80,7 +80,7 @@ export function TopBar() {
             {/* Breadcrumb */}
             <nav className="flex items-center text-xs font-medium text-gray-400 space-x-1.5">
                 <Link
-                    href="/"
+                    href="/dashboard"
                     className="text-gray-500 hover:text-gray-800 transition-colors">
                     Dashboard
                 </Link>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { DashboardShell } from "@/components/layout/DashboardShell";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -16,8 +15,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Metrica | SaaS Dashboard",
-  description: "SaaS Metrics Dashboard",
+  title: "Metrica | Institutional Portfolio Intelligence",
+  description: "Real-time SaaS telemetry, AI deal screening, cap table modeling, and immutable ledger governance.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,10 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-[#f3f4f7] text-[#111827]">
-        <DashboardShell>
-          {children}
-        </DashboardShell>
+      <body className="min-h-full flex flex-col font-sans bg-[#FAFAFA] text-[#09090B]">
+        {children}
       </body>
     </html>
   );

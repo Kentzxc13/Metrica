@@ -127,7 +127,7 @@ export default function CompanyComparisonPage() {
                 <div className="flex items-center gap-2.5">
                     {/* Back to Dashboard Button (Secondary Navigation) */}
                     <Link
-                        href="/"
+                        href="/dashboard"
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-gray-700 hover:text-black hover:bg-gray-50 text-xs font-medium transition-colors shadow-2xs cursor-pointer">
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
@@ -384,7 +384,7 @@ export default function CompanyComparisonPage() {
                                         key={c.id}
                                         onClick={() => {
                                             setSelectedCompanyId(c.id);
-                                            router.push('/');
+                                            router.push('/dashboard');
                                         }}
                                         className={`hover:bg-gray-50/80 transition-colors cursor-pointer group ${
                                             isCurrent ? 'bg-zinc-50/60' : ''
@@ -502,7 +502,7 @@ export default function CompanyComparisonPage() {
                                                             onClick={() => {
                                                                 setSelectedCompanyId(c.id);
                                                                 setActiveActionMenuId(null);
-                                                                router.push('/');
+                                                                router.push('/dashboard');
                                                             }}
                                                             className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors">
                                                             <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
