@@ -384,34 +384,36 @@ function WorkspacePanel({ step }: { step: TourStep }) {
 
 export function V2WorkspaceTour() {
   const sectionRef = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [isPinnedActive, setIsPinnedActive] = useState<boolean>(false);
+  const [isScrubActive, setIsScrubActive] = useState<boolean>(false);
 
   const { contextSafe } = useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-        const triggerEl = pinRef.current;
+        const triggerEl = trackRef.current;
         if (!triggerEl) return;
 
-        setIsPinnedActive(true);
+        let cancelled = false;
+        setIsScrubActive(true);
 
         const panels = TOUR_STEPS.map((_, i) => `.v2-tour-panel-${i}`);
         gsap.set(panels[0], { autoAlpha: 1, y: 0 });
         gsap.set(panels.slice(1), { autoAlpha: 0, y: 18 });
         gsap.set(".v2-tour-rail-fill", { scaleY: 0.25, transformOrigin: "top center" });
 
+        // Native CSS sticky handles locking with zero browser-thread snap/jump;
+        // GSAP ScrollTrigger scrubs the 4 workspace panels across the sticky runway.
         const tl = gsap.timeline({
           scrollTrigger: {
             id: "v2-workspace-tour",
             trigger: triggerEl,
-            pin: true,
             start: "top top",
-            end: "+=250%",
+            end: "bottom bottom",
             scrub: 0.6,
-            anticipatePin: 1,
+            invalidateOnRefresh: true,
             onUpdate: (self) => {
               const p = self.progress;
               const nextIdx = p < 0.24 ? 0 : p < 0.53 ? 1 : p < 0.81 ? 2 : 3;
@@ -433,13 +435,20 @@ export function V2WorkspaceTour() {
           .to({}, { duration: 0.55 }, 3.45)
           .to(".v2-tour-rail-fill", { scaleY: 1, ease: "none", duration: 4.0 }, 0);
 
+        if (typeof document !== "undefined" && document.fonts?.ready) {
+          document.fonts.ready.then(() => {
+            if (!cancelled) ScrollTrigger.refresh();
+          });
+        }
+
         return () => {
-          setIsPinnedActive(false);
+          cancelled = true;
+          setIsScrubActive(false);
         };
       });
 
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: reduce)", () => {
-        setIsPinnedActive(false);
+        setIsScrubActive(false);
       });
     },
     { scope: sectionRef }
@@ -447,10 +456,10 @@ export function V2WorkspaceTour() {
 
   const handleSelectStep = contextSafe((step: TourStep, index: number) => {
     const st = ScrollTrigger.getById("v2-workspace-tour");
-    if (isPinnedActive && st) {
+    if (isScrubActive && st) {
       const targetY = st.labelToScroll(step.label);
       if (typeof targetY === "number" && !Number.isNaN(targetY)) {
-        window.scrollTo({ top: targetY + 4, behavior: "smooth" });
+        window.scrollTo({ top: targetY, behavior: "smooth" });
         return;
       }
     }
@@ -463,94 +472,96 @@ export function V2WorkspaceTour() {
       ref={sectionRef}
       className="scroll-mt-16 bg-white"
     >
-      {/* Desktop Pinned Light Editorial Tour (no card-in-card, integrated vertical rail) */}
+      {/* Desktop Sticky Scroll Runway (zero-jump native CSS sticky + GSAP scrub) */}
       <div
-        ref={pinRef}
-        className="hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-16 lg:pb-12"
+        ref={trackRef}
+        className="hidden lg:block motion-safe:lg:h-[320vh] motion-reduce:lg:py-20"
       >
-        <div className="mx-auto w-full max-w-7xl px-8">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#09090B]">
-              Four institutional workspaces. One verified ledger.
-            </h2>
-            <p className="mt-2 text-sm text-[#52525B]">
-              Every table uses the exact schema and risk tiers inside your Metrica dashboard.
-            </p>
-          </div>
-
-          <div className="mt-8 grid grid-cols-12 items-center gap-8">
-            {/* Left Column: Tabs with Integrated Vertical Scrub Progress Rail */}
-            <div className="relative col-span-4 pl-5">
-              <div
-                aria-hidden="true"
-                className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[#E4E4E7]"
-              >
-                <div
-                  className="v2-tour-rail-fill h-full w-full rounded-full bg-[#059669] will-change-transform"
-                  style={
-                    isPinnedActive
-                      ? undefined
-                      : {
-                          transform: `scaleY(${(activeIndex + 1) / TOUR_STEPS.length})`,
-                          transformOrigin: "top center",
-                        }
-                  }
-                />
-              </div>
-
-              <div className="space-y-2">
-                {TOUR_STEPS.map((step, index) => {
-                  const isActive = index === activeIndex;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => handleSelectStep(step, index)}
-                      aria-current={isActive ? "step" : undefined}
-                      className={`w-full cursor-pointer rounded-xl px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
-                        isActive ? "bg-[#F5F6F8]" : "bg-transparent hover:bg-[#FAFAFA]"
-                      }`}
-                    >
-                      <h3
-                        className={`text-sm font-semibold tracking-[-0.015em] ${
-                          isActive ? "text-[#09090B]" : "text-[#52525B]"
-                        }`}
-                      >
-                        {step.title}
-                      </h3>
-                      <p
-                        className={`mt-1 text-xs leading-relaxed ${
-                          isActive ? "text-[#52525B]" : "text-[#71717A]"
-                        }`}
-                      >
-                        {step.description}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="flex flex-col justify-center motion-safe:sticky motion-safe:top-0 motion-safe:h-screen">
+          <div className="mx-auto w-full max-w-7xl px-8">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#09090B]">
+                Four institutional workspaces. One verified ledger.
+              </h2>
+              <p className="mt-2 text-sm text-[#52525B]">
+                Every table uses the exact schema and risk tiers inside your Metrica dashboard.
+              </p>
             </div>
 
-            {/* Right Column: Standalone Single-Layer Workspace Surface (Zero Card-in-Card) */}
-            <div className="col-span-8">
-              <div className="grid items-center">
-                {TOUR_STEPS.map((step, index) => {
-                  const isVisibleFallback = !isPinnedActive && index === activeIndex;
-                  return (
-                    <div
-                      key={step.id}
-                      className={`v2-tour-panel-${index} [grid-area:1/1] will-change-transform ${
-                        isPinnedActive
-                          ? ""
-                          : isVisibleFallback
-                            ? "opacity-100 visible"
-                            : "pointer-events-none invisible opacity-0"
-                      }`}
-                    >
-                      <WorkspacePanel step={step} />
-                    </div>
-                  );
-                })}
+            <div className="mt-8 grid grid-cols-12 items-center gap-8">
+              {/* Left Column: Tabs with Integrated Vertical Scrub Progress Rail */}
+              <div className="relative col-span-4 pl-5">
+                <div
+                  aria-hidden="true"
+                  className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[#E4E4E7]"
+                >
+                  <div
+                    className="v2-tour-rail-fill h-full w-full rounded-full bg-[#059669] will-change-transform"
+                    style={
+                      isScrubActive
+                        ? undefined
+                        : {
+                            transform: `scaleY(${(activeIndex + 1) / TOUR_STEPS.length})`,
+                            transformOrigin: "top center",
+                          }
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  {TOUR_STEPS.map((step, index) => {
+                    const isActive = index === activeIndex;
+                    return (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => handleSelectStep(step, index)}
+                        aria-current={isActive ? "step" : undefined}
+                        className={`w-full cursor-pointer rounded-xl px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
+                          isActive ? "bg-[#F5F6F8]" : "bg-transparent hover:bg-[#FAFAFA]"
+                        }`}
+                      >
+                        <h3
+                          className={`text-sm font-semibold tracking-[-0.015em] ${
+                            isActive ? "text-[#09090B]" : "text-[#52525B]"
+                          }`}
+                        >
+                          {step.title}
+                        </h3>
+                        <p
+                          className={`mt-1 text-xs leading-relaxed ${
+                            isActive ? "text-[#52525B]" : "text-[#71717A]"
+                          }`}
+                        >
+                          {step.description}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Column: Standalone Single-Layer Workspace Surface (Zero Card-in-Card) */}
+              <div className="col-span-8">
+                <div className="grid items-center">
+                  {TOUR_STEPS.map((step, index) => {
+                    const isVisibleFallback = !isScrubActive && index === activeIndex;
+                    return (
+                      <div
+                        key={step.id}
+                        className={`v2-tour-panel-${index} [grid-area:1/1] will-change-transform ${
+                          isScrubActive
+                            ? ""
+                            : isVisibleFallback
+                              ? "opacity-100 visible"
+                              : "pointer-events-none invisible opacity-0"
+                        }`}
+                      >
+                        <WorkspacePanel step={step} />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

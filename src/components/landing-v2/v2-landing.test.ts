@@ -66,9 +66,10 @@ test('V2WorkspaceTour renders standalone single-layer dashboard cards with integ
   }
   assert.ok(src.includes('v2-tour-rail-fill'), 'must use integrated vertical progress rail');
   assert.ok(!src.includes('bg-[#f3f4f7] p-5'), 'must not nest white cards inside an outer gray container card');
-  assert.ok(src.includes('pin: true') && src.includes('scrub: 0.6'));
+  assert.ok(src.includes('motion-safe:sticky motion-safe:top-0') && !src.includes('pin: true'), 'must use zero-jump native CSS sticky with GSAP scrub instead of pin: true');
+  assert.ok(src.includes('scrub: 0.6') && src.includes('invalidateOnRefresh: true'));
   assert.ok(src.includes('gsap.matchMedia()') && src.includes('labelToScroll'));
-  assert.ok(!src.includes('overflow-hidden'), 'must not put overflow-hidden on pinned ancestor');
+  assert.ok(!src.includes('overflow-hidden'), 'must not put overflow-hidden on sticky ancestor');
 });
 
 test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibbon, and /v2 page assemble cleanly', () => {
