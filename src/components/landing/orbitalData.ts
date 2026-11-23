@@ -37,7 +37,6 @@ export interface OrbitalStackCard {
   readonly kind: "matrix" | "screening" | "ledger";
   readonly matrixCols?: ReadonlyArray<MatrixColumnData>;
   readonly convictionCells?: number;
-  readonly parityHash?: string;
 }
 
 export interface TrustWordmark {
@@ -46,10 +45,10 @@ export interface TrustWordmark {
 }
 
 export const ORBITAL_RINGS = {
-  guideInnerRadius: 215,
-  innerRadius: 310,
-  outerRadius: 435,
-  guideOuterRadius: 545,
+  guideInnerRadius: 235,
+  innerRadius: 345,
+  outerRadius: 475,
+  guideOuterRadius: 590,
 } as const;
 
 export const ORBITAL_NAV_LINKS: ReadonlyArray<OrbitalNavLink> = [
@@ -61,60 +60,57 @@ export const ORBITAL_NAV_LINKS: ReadonlyArray<OrbitalNavLink> = [
 ];
 
 export const ORBITAL_BADGES: ReadonlyArray<OrbitalBadge> = [
-  // Inner Orbit (R = 310px): balanced left/right arc placement
-  { id: "stripe", name: "Stripe", ring: "inner", angleDeg: -146 },
-  { id: "yc", name: "Y Combinator", ring: "inner", angleDeg: 152 },
-  { id: "sequoia", name: "Sequoia", ring: "inner", angleDeg: -34 },
-  { id: "openai", name: "OpenAI", ring: "inner", angleDeg: 28 },
-  // Outer Orbit (R = 435px): staggered perimeter arc placement
+  // Inner Orbit (R = 345px): generous breathing room around center stack
+  { id: "stripe", name: "Stripe", ring: "inner", angleDeg: -148 },
+  { id: "yc", name: "Y Combinator", ring: "inner", angleDeg: 154 },
+  { id: "sequoia", name: "Sequoia", ring: "inner", angleDeg: -32 },
+  { id: "openai", name: "OpenAI", ring: "inner", angleDeg: 26 },
+  // Outer Orbit (R = 475px): wide balanced perimeter
   { id: "a16z", name: "a16z", ring: "outer", angleDeg: 184 },
-  { id: "carta", name: "Carta", ring: "outer", angleDeg: 136 },
+  { id: "carta", name: "Carta", ring: "outer", angleDeg: 138 },
   { id: "mercury", name: "Mercury", ring: "outer", angleDeg: -4 },
-  { id: "notion", name: "Notion", ring: "outer", angleDeg: 44 },
+  { id: "notion", name: "Notion", ring: "outer", angleDeg: 42 },
 ];
 
 export const ORBITAL_STACK_CARDS: ReadonlyArray<OrbitalStackCard> = [
   {
     id: "cloudnest-expansion",
-    entity: "CloudNest Inc.",
-    actionText: "net expansion",
+    entity: "CloudNest",
+    actionText: "added",
     highlight: "+$4,250 MRR",
-    meta: "5m ago · Stripe Webhook · Sales Trend",
+    meta: "5m ago · Stripe",
     avatarInitials: "CN",
     avatarTone: "ink",
     kind: "matrix",
     matrixCols: [
       { active: 1, added: 1 },
-      { active: 2, added: 1 },
+      { active: 2, added: 0 },
       { active: 2, added: 1 },
       { active: 3, added: 0 },
       { active: 3, added: 1 },
       { active: 3, added: 1 },
-      { active: 4, added: 1 },
-      { active: 4, added: 1 },
     ],
   },
   {
     id: "elena-screening",
     entity: "Elena Rostova",
-    actionText: "screened AcquiredFlow",
-    highlight: "91 / 100",
-    meta: "24m ago · AI Thesis Engine · NDR 126.4%",
+    actionText: "scored",
+    highlight: "AcquiredFlow · 91",
+    meta: "24m ago · AI Screening",
     avatarInitials: "ER",
     avatarTone: "emerald",
     kind: "screening",
-    convictionCells: 9,
+    convictionCells: 4,
   },
   {
     id: "ledger-parity",
     entity: "Metrica Ledger",
-    actionText: "webhook parity",
-    highlight: "100% Synced",
-    meta: "1h ago · #evt_9412 · SHA-256 Audit Rail",
+    actionText: "verified",
+    highlight: "#evt_9412",
+    meta: "1h ago · Audit Rail",
     avatarInitials: "ML",
     avatarTone: "slate",
     kind: "ledger",
-    parityHash: "sha256:9f2c",
   },
 ];
 

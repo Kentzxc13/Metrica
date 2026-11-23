@@ -21,12 +21,18 @@ function polarPosition(radius: number, angleDeg: number): { x: number; y: number
   return { x, y };
 }
 
-function VentureLogoMark({ id }: { id: VentureLogoId }) {
+function VentureLogoMark({
+  id,
+  sizeClass,
+}: {
+  id: VentureLogoId;
+  sizeClass: string;
+}) {
   switch (id) {
     case "yc":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
-          <rect x="2" y="2" width="24" height="24" rx="4" fill="#F26522" />
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="4.5" fill="#F26522" />
           <path
             d="M9.4 8.2h2.3l2.3 5.2 2.3-5.2h2.3l-3.6 7.4v4.2h-2v-4.2l-3.6-7.4Z"
             fill="#FFFFFF"
@@ -35,7 +41,7 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
       );
     case "stripe":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
           <rect x="2" y="2" width="24" height="24" rx="6" fill="#635BFF" />
           <path
             d="M14.7 12.1c-1.5-.5-2.1-.9-2.1-1.6 0-.6.5-1 1.4-1 1.2 0 2.3.4 3.1.9l.5-2.3c-.8-.4-2-.8-3.5-.8-2.6 0-4.3 1.3-4.3 3.4 0 2.1 1.5 3.1 3.5 3.8 1.4.5 2 .9 2 1.7 0 .7-.6 1.1-1.7 1.1-1.3 0-2.6-.5-3.6-1.1l-.5 2.4c1 .6 2.4 1 4 1 2.8 0 4.6-1.4 4.6-3.6 0-2.1-1.4-3.1-3.4-3.9Z"
@@ -45,18 +51,18 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
       );
     case "sequoia":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
           <path
-            d="M14 3.5L7.5 11.2h3.4L6.2 17.5h4.2L5.5 22.8h17l-4.9-5.3h4.2l-4.7-6.3h3.4L14 3.5Z"
+            d="M14 3.2L7.3 11.2h3.5L6 17.6h4.3L5.3 23h17.4l-5-5.4H22l-4.8-6.4h3.5L14 3.2Z"
             fill="#006B54"
           />
-          <rect x="12.7" y="21.5" width="2.6" height="3.2" rx="0.6" fill="#006B54" />
+          <rect x="12.6" y="21.6" width="2.8" height="3.4" rx="0.6" fill="#006B54" />
         </svg>
       );
     case "a16z":
       return (
         <span
-          className="font-sans text-[11px] font-extrabold tracking-[-0.06em] text-[#09090B]"
+          className="font-sans text-sm font-extrabold tracking-[-0.06em] text-[#09090B]"
           aria-hidden="true"
         >
           a16z
@@ -64,7 +70,7 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
       );
     case "carta":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
           <circle cx="14" cy="14" r="9.5" fill="none" stroke="#09090B" strokeWidth="2.4" />
           <path
             d="M18.3 10.6a5.4 5.4 0 1 0 0 6.8"
@@ -77,7 +83,7 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
       );
     case "mercury":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
           <circle cx="14" cy="14" r="5" fill="#5B61F6" />
           <ellipse
             cx="14"
@@ -89,13 +95,13 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
             stroke="#09090B"
             strokeWidth="1.8"
           />
-          <circle cx="22" cy="9.5" r="1.6" fill="#059669" />
+          <circle cx="22" cy="9.5" r="1.7" fill="#059669" />
         </svg>
       );
     case "openai":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
-          <g fill="none" stroke="#09090B" strokeWidth="1.75" strokeLinejoin="round">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
+          <g fill="none" stroke="#09090B" strokeWidth="1.8" strokeLinejoin="round">
             <polygon points="14,4.5 22.2,9.25 22.2,18.75 14,23.5 5.8,18.75 5.8,9.25" />
             <polygon points="14,8.6 18.7,11.3 18.7,16.7 14,19.4 9.3,16.7 9.3,11.3" />
             <path d="M14 4.5v4.1M22.2 9.25l-3.5 2.05M22.2 18.75l-3.5-2.05M14 23.5v-4.1M5.8 18.75l3.5-2.05M5.8 9.25l3.5 2.05" />
@@ -104,7 +110,7 @@ function VentureLogoMark({ id }: { id: VentureLogoId }) {
       );
     case "notion":
       return (
-        <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
           <rect
             x="4"
             y="4"
@@ -128,13 +134,13 @@ function CardCellVisual({ card }: { card: OrbitalStackCard }) {
   if (card.kind === "matrix" && card.matrixCols) {
     return (
       <div
-        className="flex shrink-0 items-end gap-[2.5px] rounded-md border border-[#E4E4E7]/80 bg-[#FAFAFA] p-1.5"
-        aria-label="Miniature Metrica Sales Trend matrix cell block chart"
+        className="flex shrink-0 items-end gap-[3px]"
+        aria-label="Miniature Metrica Sales Trend matrix cell block"
       >
         {card.matrixCols.map((col, colIdx) => (
-          <div key={colIdx} className="flex flex-col gap-[2px]">
-            {Array.from({ length: 5 }).map((_, rowIdx) => {
-              const bottomIdx = 4 - rowIdx;
+          <div key={colIdx} className="flex flex-col gap-[2.5px]">
+            {Array.from({ length: 4 }).map((_, rowIdx) => {
+              const bottomIdx = 3 - rowIdx;
               const isActive = bottomIdx < col.active;
               const isAdded =
                 bottomIdx >= col.active && bottomIdx < col.active + col.added;
@@ -142,12 +148,12 @@ function CardCellVisual({ card }: { card: OrbitalStackCard }) {
               return (
                 <span
                   key={rowIdx}
-                  className={`orbital-matrix-cell block h-[5.5px] w-[5.5px] rounded-[1.5px] ${
+                  className={`orbital-matrix-cell block h-[6px] w-[6px] rounded-[1.5px] ${
                     isActive
                       ? "bg-[#09090B]"
                       : isAdded
                         ? "bg-[#059669]"
-                        : "border border-[#E4E4E7]/80 bg-[#f8fafc]"
+                        : "bg-[#F4F4F5]"
                   }`}
                   data-filled={isFilled ? "true" : "false"}
                 />
@@ -160,44 +166,34 @@ function CardCellVisual({ card }: { card: OrbitalStackCard }) {
   }
 
   if (card.kind === "screening") {
-    const filledCount = card.convictionCells ?? 9;
+    const filledCount = card.convictionCells ?? 4;
     return (
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="font-mono text-[10px] font-semibold text-[#059669] tabular-nums">
-          STRONG FIT
-        </span>
-        <div className="flex items-center gap-[2.5px]">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <span
-              key={i}
-              className={`block h-[9px] w-[5.5px] rounded-[1.5px] ${
-                i < filledCount
-                  ? i >= 7
-                    ? "bg-[#059669]"
-                    : "bg-[#09090B]"
-                  : "border border-[#E4E4E7] bg-[#f8fafc]"
-              }`}
-            />
-          ))}
-        </div>
+      <div className="flex shrink-0 items-center gap-[3px]" aria-hidden="true">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span
+            key={i}
+            className={`block h-[14px] w-[6px] rounded-[1.5px] ${
+              i < filledCount
+                ? i === filledCount - 1
+                  ? "bg-[#059669]"
+                  : "bg-[#09090B]"
+                : "bg-[#F4F4F5]"
+            }`}
+          />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
-      <span className="font-mono text-[10px] font-medium text-[#52525B] tabular-nums">
-        {card.parityHash}
-      </span>
-      <div className="flex items-center gap-[2.5px]">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <span
-            key={i}
-            className="block h-[8px] w-[8px] rounded-[1.5px] bg-[#059669]"
-            style={{ opacity: 0.4 + i * 0.12 }}
-          />
-        ))}
-      </div>
+    <div className="flex shrink-0 items-center gap-[3px]" aria-hidden="true">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <span
+          key={i}
+          className="block h-[8px] w-[8px] rounded-[1.5px] bg-[#059669]"
+          style={{ opacity: 0.45 + i * 0.18 }}
+        />
+      ))}
     </div>
   );
 }
@@ -212,6 +208,7 @@ function OrbitalBadgeNode({
   uprightClass: string;
 }) {
   const { x, y } = polarPosition(radius, badge.angleDeg);
+  const isOuter = badge.ring === "outer";
   return (
     <div
       style={{ left: `${x}px`, top: `${y}px` }}
@@ -219,21 +216,28 @@ function OrbitalBadgeNode({
     >
       <div className="orbital-badge will-change-transform">
         <div
-          className={`${uprightClass} group flex h-[54px] w-[54px] items-center justify-center rounded-full border border-[#E4E4E7] bg-white shadow-[0_8px_22px_-4px_rgba(9,9,11,0.09)] transition-transform duration-200 hover:scale-110 will-change-transform`}
+          className={`${uprightClass} flex items-center justify-center rounded-full border border-[#E4E4E7] bg-white shadow-[0_10px_28px_-6px_rgba(9,9,11,0.1)] transition-transform duration-200 hover:scale-110 will-change-transform ${
+            isOuter ? "h-[66px] w-[66px]" : "h-[62px] w-[62px]"
+          }`}
           title={badge.name}
           aria-label={badge.name}
         >
-          <VentureLogoMark id={badge.id} />
+          <VentureLogoMark
+            id={badge.id}
+            sizeClass={isOuter ? "h-8 w-8" : "h-7 w-7"}
+          />
         </div>
       </div>
     </div>
   );
 }
 
+// Non-slicing stepped cascade: transformOrigin "50% 0%" keeps only ~10px
+// of the rear card's empty top padding tucked under the front card edge.
 const SLOT_TRANSFORMS = [
   { y: 0, scale: 1, autoAlpha: 1, zIndex: 30 },
-  { y: 56, scale: 0.94, autoAlpha: 0.9, zIndex: 20 },
-  { y: 104, scale: 0.88, autoAlpha: 0.68, zIndex: 10 },
+  { y: 66, scale: 0.94, autoAlpha: 0.88, zIndex: 20 },
+  { y: 124, scale: 0.88, autoAlpha: 0.62, zIndex: 10 },
 ] as const;
 
 export function OrbitalHero() {
@@ -297,11 +301,8 @@ export function OrbitalHero() {
           .from(".orbital-stack-wrap", { y: 18, autoAlpha: 0, duration: 0.6 }, "copy+=0.24")
           .from(".orbital-trust", { y: 10, autoAlpha: 0, duration: 0.45 }, "copy+=0.34");
 
-        // Continuous counter-balanced orbital rotation:
-        // Tracks rotate smoothly while logo medallions counter-rotate at the exact
-        // inverse speed so every logo stays locked to the orbital line AND 100% upright.
-        const innerDuration = 58;
-        const outerDuration = 78;
+        const innerDuration = 60;
+        const outerDuration = 82;
 
         gsap.to(".orbit-track-inner", {
           rotation: 360,
@@ -345,6 +346,7 @@ export function OrbitalHero() {
           scale: target.scale,
           autoAlpha: target.autoAlpha,
           zIndex: target.zIndex,
+          transformOrigin: "50% 0%",
           duration,
           ease: "power3.out",
           overwrite: "auto",
@@ -358,7 +360,7 @@ export function OrbitalHero() {
           {
             scale: 1,
             opacity: 1,
-            stagger: 0.014,
+            stagger: 0.018,
             duration: 0.3,
             ease: "power2.out",
             overwrite: "auto",
@@ -390,34 +392,33 @@ export function OrbitalHero() {
       {/* True Geometric Concentric Orbital System (md+) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-[680px] overflow-x-clip md:block"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-[720px] overflow-x-clip md:block"
         style={{
           maskImage:
-            "linear-gradient(to bottom, transparent 0%, #000 15%, #000 82%, transparent 100%)",
+            "linear-gradient(to bottom, transparent 0%, #000 14%, #000 80%, transparent 100%)",
           WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, #000 15%, #000 82%, transparent 100%)",
+            "linear-gradient(to bottom, transparent 0%, #000 14%, #000 80%, transparent 100%)",
         }}
       >
-        <div className="orbital-stage-shell relative mx-auto h-full w-full md:scale-[0.8] lg:scale-[0.95] xl:scale-100 will-change-transform">
+        <div className="orbital-stage-shell relative mx-auto h-full w-full md:scale-[0.76] lg:scale-[0.92] xl:scale-100 will-change-transform">
           {/* Guide Ring 1 (Innermost Decorative) */}
           <div
             style={{ width: `${guideInnerDiameter}px`, height: `${guideInnerDiameter}px` }}
-            className="absolute top-[330px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7]/85"
+            className="absolute top-[345px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7]/80"
           />
 
           {/* Guide Ring 4 (Outermost Decorative) */}
           <div
             style={{ width: `${guideOuterDiameter}px`, height: `${guideOuterDiameter}px` }}
-            className="absolute top-[330px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7]/60"
+            className="absolute top-[345px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E7]/55"
           />
 
-          {/* Inner Rotating Orbit Track (R = 310px, clockwise) */}
+          {/* Inner Rotating Orbit Track (R = 345px, clockwise) */}
           <div
             style={{ width: `${innerDiameter}px`, height: `${innerDiameter}px` }}
-            className="absolute top-[330px] left-1/2 -translate-x-1/2 -translate-y-1/2"
+            className="absolute top-[345px] left-1/2 -translate-x-1/2 -translate-y-1/2"
           >
             <div className="orbit-track-inner relative h-full w-full rounded-full border border-[#D4D4D8]/90 will-change-transform">
-              {/* Synchronized Emerald Accent Arcs on exact R = 310px circle */}
               <svg
                 viewBox={`0 0 ${innerDiameter} ${innerDiameter}`}
                 className="pointer-events-none absolute inset-0 h-full w-full"
@@ -430,8 +431,8 @@ export function OrbitalHero() {
                   stroke="#059669"
                   strokeWidth="1.75"
                   strokeLinecap="round"
-                  strokeDasharray="110 865 95 880"
-                  strokeOpacity="0.72"
+                  strokeDasharray="120 960 105 980"
+                  strokeOpacity="0.7"
                 />
               </svg>
 
@@ -446,13 +447,12 @@ export function OrbitalHero() {
             </div>
           </div>
 
-          {/* Outer Rotating Orbit Track (R = 435px, counter-clockwise) */}
+          {/* Outer Rotating Orbit Track (R = 475px, counter-clockwise) */}
           <div
             style={{ width: `${outerDiameter}px`, height: `${outerDiameter}px` }}
-            className="absolute top-[330px] left-1/2 -translate-x-1/2 -translate-y-1/2"
+            className="absolute top-[345px] left-1/2 -translate-x-1/2 -translate-y-1/2"
           >
             <div className="orbit-track-outer relative h-full w-full rounded-full border border-[#D4D4D8]/80 will-change-transform">
-              {/* Synchronized Emerald Accent Arcs on exact R = 435px circle */}
               <svg
                 viewBox={`0 0 ${outerDiameter} ${outerDiameter}`}
                 className="pointer-events-none absolute inset-0 h-full w-full"
@@ -462,11 +462,11 @@ export function OrbitalHero() {
                   cx={ORBITAL_RINGS.outerRadius}
                   cy={ORBITAL_RINGS.outerRadius}
                   r={ORBITAL_RINGS.outerRadius - 0.5}
-                  stroke="#10B981"
+                  stroke="#059669"
                   strokeWidth="1.5"
                   strokeLinecap="round"
-                  strokeDasharray="140 1230 120 1245"
-                  strokeOpacity="0.6"
+                  strokeDasharray="145 1340 125 1365"
+                  strokeOpacity="0.55"
                 />
               </svg>
 
@@ -535,15 +535,15 @@ export function OrbitalHero() {
         </div>
       </header>
 
-      {/* Centered Hero Editorial Core + 3-Card Matrix Cascade */}
-      <main className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pt-8 pb-6 text-center md:pt-10">
-        {/* Soft Center Radial Veil so Headline Remains Immaculate Over Rotating Orbits */}
+      {/* Centered Hero Editorial Core + Distilled 3-Card Cascade */}
+      <main className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pt-7 pb-5 text-center md:pt-9">
+        {/* Soft Center Radial Veil protecting both headline and card stack from orbiting icons */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-2 bottom-24 -z-10"
+          className="pointer-events-none absolute inset-x-0 top-0 bottom-0 -z-10"
           style={{
             background:
-              "radial-gradient(ellipse 64% 62% at 50% 42%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.84) 55%, rgba(255, 255, 255, 0) 100%)",
+              "radial-gradient(ellipse 68% 74% at 50% 50%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.9) 56%, rgba(255, 255, 255, 0) 100%)",
           }}
         />
 
@@ -603,57 +603,53 @@ export function OrbitalHero() {
           </Link>
         </div>
 
-        {/* 3-Card Floating Metrica Matrix Telemetry Cascade */}
+        {/* Distilled 3-Card Stepped Cascade (Zero Truncation, Zero Sliced Letters) */}
         <div
-          className="orbital-stack-wrap relative mt-8 w-full max-w-[468px] pb-4"
+          className="orbital-stack-wrap relative mt-7 w-full max-w-[440px]"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {/* Soft Emerald Radial Aura behind the card stack */}
+          {/* Soft Emerald Radial Aura */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-12 -top-6 -bottom-6 rounded-full"
+            className="pointer-events-none absolute -inset-x-12 -top-4 -bottom-4 rounded-full"
             style={{
               background:
-                "radial-gradient(ellipse 68% 60% at 50% 56%, rgba(5, 150, 105, 0.14) 0%, rgba(5, 150, 105, 0.05) 48%, rgba(255, 255, 255, 0) 76%)",
+                "radial-gradient(ellipse 68% 58% at 50% 58%, rgba(5, 150, 105, 0.14) 0%, rgba(5, 150, 105, 0.04) 50%, rgba(255, 255, 255, 0) 78%)",
             }}
           />
 
-          {/* Stacked Cards Container */}
-          <div className="relative mx-auto h-[78px] w-full">
+          {/* Stepped Cards Container */}
+          <div className="relative mx-auto h-[76px] w-full">
             {ORBITAL_STACK_CARDS.map((card, index) => (
               <button
                 key={card.id}
                 type="button"
                 onClick={() => handleAdvanceCard()}
                 aria-label={`${card.entity} ${card.actionText} ${card.highlight}. Click to view next live event.`}
-                className={`orbital-card-${index} absolute inset-x-0 top-0 flex h-[78px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E4E4E7] bg-white px-4 text-left shadow-[0_12px_28px_-6px_rgba(9,9,11,0.09)] transition-colors will-change-transform hover:border-[#D4D4D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]`}
+                className={`orbital-card-${index} absolute inset-x-0 top-0 flex h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[#E4E4E7]/90 bg-white px-5 text-left shadow-[0_10px_28px_-8px_rgba(9,9,11,0.09)] transition-colors will-change-transform hover:border-[#D4D4D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]`}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3.5">
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
                       card.avatarTone === "emerald"
-                        ? "border border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]"
+                        ? "bg-[#ECFDF5] text-[#059669]"
                         : card.avatarTone === "slate"
-                          ? "border border-[#E4E4E7] bg-[#F4F4F5] text-[#09090B]"
+                          ? "bg-[#F4F4F5] text-[#09090B]"
                           : "bg-[#09090B] text-white"
                     }`}
                   >
                     {card.avatarInitials}
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[13px] leading-none">
-                      <span className="truncate font-semibold text-[#09090B]">
-                        {card.entity}
-                      </span>
-                      <span className="hidden shrink-0 text-[#52525B] sm:inline">
-                        {card.actionText}
-                      </span>
-                      <span className="shrink-0 rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#059669] tabular-nums">
+                    <div className="truncate text-[13.5px] leading-snug text-[#52525B]">
+                      <span className="font-semibold text-[#09090B]">{card.entity}</span>{" "}
+                      <span>{card.actionText}</span>{" "}
+                      <span className="font-semibold text-[#09090B] tabular-nums">
                         {card.highlight}
                       </span>
                     </div>
-                    <div className="mt-1.5 truncate font-mono text-[11px] text-[#52525B] tabular-nums">
+                    <div className="mt-0.5 truncate text-xs text-[#71717A] tabular-nums">
                       {card.meta}
                     </div>
                   </div>
@@ -666,7 +662,7 @@ export function OrbitalHero() {
 
           {/* Interactive Cycle Dots */}
           <div
-            className="relative z-30 mt-[124px] flex items-center justify-center gap-2"
+            className="relative z-30 mt-[136px] flex items-center justify-center gap-2"
             role="tablist"
             aria-label="Select live portfolio event card"
           >
@@ -690,11 +686,11 @@ export function OrbitalHero() {
       </main>
 
       {/* Bottom Monochrome Venture Ecosystem Trust Bar */}
-      <footer className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
+      <footer className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-6 text-center md:px-6">
         <p className="text-xs font-medium text-[#52525B]">
           Built for modern venture firms &amp; high-growth finance teams
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 md:gap-x-10">
+        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 md:gap-x-10">
           {ORBITAL_TRUST_LOGOS.map((brand) => (
             <span
               key={brand.name}

@@ -15,8 +15,8 @@ const appDir = path.resolve(__dirname, '../../app');
 
 test('orbitalData defines exact polar-angle venture logos across inner and outer orbital rings', () => {
   assert.equal(ORBITAL_NAV_LINKS.length, 5);
-  assert.equal(ORBITAL_RINGS.innerRadius, 310);
-  assert.equal(ORBITAL_RINGS.outerRadius, 435);
+  assert.equal(ORBITAL_RINGS.innerRadius, 345);
+  assert.equal(ORBITAL_RINGS.outerRadius, 475);
 
   assert.equal(ORBITAL_BADGES.length, 8);
   assert.equal(ORBITAL_BADGES.filter((b) => b.ring === 'inner').length, 4);
@@ -32,9 +32,9 @@ test('orbitalData defines exact polar-angle venture logos across inner and outer
 
   assert.equal(ORBITAL_STACK_CARDS.length, 3);
   assert.ok(ORBITAL_STACK_CARDS[0].entity.includes('CloudNest'));
-  assert.equal(ORBITAL_STACK_CARDS[0].matrixCols?.length, 8);
+  assert.equal(ORBITAL_STACK_CARDS[0].matrixCols?.length, 6);
   assert.ok(ORBITAL_STACK_CARDS[1].entity.includes('Elena Rostova'));
-  assert.ok(ORBITAL_STACK_CARDS[2].meta.includes('#evt_9412'));
+  assert.ok(ORBITAL_STACK_CARDS[2].highlight.includes('#evt_9412'));
 
   assert.ok(ORBITAL_TRUST_LOGOS.length >= 8);
 });
