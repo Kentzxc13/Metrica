@@ -4,14 +4,19 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, useGSAP } from "@/lib/gsap";
 import {
+  AcquiredFlowLogo,
+  CloudNestLogo,
+  MetricaLogo,
+} from "@/components/brand/BrandMarks";
+import {
   ORBITAL_BADGES,
   ORBITAL_NAV_LINKS,
   ORBITAL_RINGS,
   ORBITAL_STACK_CARDS,
   ORBITAL_TRUST_LOGOS,
+  type MockupCompanyLogoKind,
   type OrbitalBadge,
   type OrbitalStackCard,
-  type VentureLogoId,
 } from "./orbitalData";
 
 function polarPosition(radius: number, angleDeg: number): { x: number; y: number } {
@@ -21,113 +26,14 @@ function polarPosition(radius: number, angleDeg: number): { x: number; y: number
   return { x, y };
 }
 
-function VentureLogoMark({
-  id,
-  sizeClass,
-}: {
-  id: VentureLogoId;
-  sizeClass: string;
-}) {
-  switch (id) {
-    case "yc":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <rect x="2" y="2" width="24" height="24" rx="4.5" fill="#F26522" />
-          <path
-            d="M9.4 8.2h2.3l2.3 5.2 2.3-5.2h2.3l-3.6 7.4v4.2h-2v-4.2l-3.6-7.4Z"
-            fill="#FFFFFF"
-          />
-        </svg>
-      );
-    case "stripe":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <rect x="2" y="2" width="24" height="24" rx="6" fill="#635BFF" />
-          <path
-            d="M14.7 12.1c-1.5-.5-2.1-.9-2.1-1.6 0-.6.5-1 1.4-1 1.2 0 2.3.4 3.1.9l.5-2.3c-.8-.4-2-.8-3.5-.8-2.6 0-4.3 1.3-4.3 3.4 0 2.1 1.5 3.1 3.5 3.8 1.4.5 2 .9 2 1.7 0 .7-.6 1.1-1.7 1.1-1.3 0-2.6-.5-3.6-1.1l-.5 2.4c1 .6 2.4 1 4 1 2.8 0 4.6-1.4 4.6-3.6 0-2.1-1.4-3.1-3.4-3.9Z"
-            fill="#FFFFFF"
-          />
-        </svg>
-      );
-    case "sequoia":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <path
-            d="M14 3.2L7.3 11.2h3.5L6 17.6h4.3L5.3 23h17.4l-5-5.4H22l-4.8-6.4h3.5L14 3.2Z"
-            fill="#006B54"
-          />
-          <rect x="12.6" y="21.6" width="2.8" height="3.4" rx="0.6" fill="#006B54" />
-        </svg>
-      );
-    case "a16z":
-      return (
-        <span
-          className="font-sans text-sm font-extrabold tracking-[-0.06em] text-[#09090B]"
-          aria-hidden="true"
-        >
-          a16z
-        </span>
-      );
-    case "carta":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <circle cx="14" cy="14" r="9.5" fill="none" stroke="#09090B" strokeWidth="2.4" />
-          <path
-            d="M18.3 10.6a5.4 5.4 0 1 0 0 6.8"
-            fill="none"
-            stroke="#059669"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "mercury":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <circle cx="14" cy="14" r="5" fill="#5B61F6" />
-          <ellipse
-            cx="14"
-            cy="14"
-            rx="11"
-            ry="4.2"
-            transform="rotate(-28 14 14)"
-            fill="none"
-            stroke="#09090B"
-            strokeWidth="1.8"
-          />
-          <circle cx="22" cy="9.5" r="1.7" fill="#059669" />
-        </svg>
-      );
-    case "openai":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <g fill="none" stroke="#09090B" strokeWidth="1.8" strokeLinejoin="round">
-            <polygon points="14,4.5 22.2,9.25 22.2,18.75 14,23.5 5.8,18.75 5.8,9.25" />
-            <polygon points="14,8.6 18.7,11.3 18.7,16.7 14,19.4 9.3,16.7 9.3,11.3" />
-            <path d="M14 4.5v4.1M22.2 9.25l-3.5 2.05M22.2 18.75l-3.5-2.05M14 23.5v-4.1M5.8 18.75l3.5-2.05M5.8 9.25l3.5 2.05" />
-          </g>
-        </svg>
-      );
-    case "notion":
-      return (
-        <svg viewBox="0 0 28 28" className={sizeClass} aria-hidden="true">
-          <rect
-            x="4"
-            y="4"
-            width="20"
-            height="20"
-            rx="4"
-            fill="#FFFFFF"
-            stroke="#09090B"
-            strokeWidth="2"
-          />
-          <path
-            d="M9.6 19.2V8.8h2.2l4.8 6.8V8.8h2v10.4h-2.1l-4.9-6.9v6.9h-2Z"
-            fill="#09090B"
-          />
-        </svg>
-      );
+function MockupCompanyAvatar({ kind }: { kind: MockupCompanyLogoKind }) {
+  if (kind === "cloudnest") {
+    return <CloudNestLogo className="h-9 w-9 shrink-0" />;
   }
+  if (kind === "acquiredflow") {
+    return <AcquiredFlowLogo className="h-9 w-9 shrink-0" />;
+  }
+  return <MetricaLogo className="h-9 w-9 shrink-0 rounded-full" />;
 }
 
 function CardCellVisual({ card }: { card: OrbitalStackCard }) {
@@ -220,11 +126,13 @@ function OrbitalBadgeNode({
             isOuter ? "h-[66px] w-[66px]" : "h-[62px] w-[62px]"
           }`}
           title={badge.name}
-          aria-label={badge.name}
         >
-          <VentureLogoMark
-            id={badge.id}
-            sizeClass={isOuter ? "h-8 w-8" : "h-7 w-7"}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={badge.logoSrc}
+            alt={badge.name}
+            className={`${badge.sizeClass ?? "h-7 w-7"} object-contain select-none`}
+            draggable={false}
           />
         </div>
       </div>
@@ -232,8 +140,6 @@ function OrbitalBadgeNode({
   );
 }
 
-// Non-slicing stepped cascade: transformOrigin "50% 0%" keeps only ~10px
-// of the rear card's empty top padding tucked under the front card edge.
 const SLOT_TRANSFORMS = [
   { y: 0, scale: 1, autoAlpha: 1, zIndex: 30 },
   { y: 66, scale: 0.94, autoAlpha: 0.88, zIndex: 20 },
@@ -490,12 +396,7 @@ export function OrbitalHero() {
             href="/v2"
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
-            <span
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#09090B] font-mono text-xs font-bold text-white"
-              aria-hidden="true"
-            >
-              M
-            </span>
+            <MetricaLogo className="h-7 w-7 shrink-0" />
             <span className="text-sm font-semibold tracking-[-0.02em] text-[#09090B]">
               Metrica
             </span>
@@ -537,7 +438,7 @@ export function OrbitalHero() {
 
       {/* Centered Hero Editorial Core + Distilled 3-Card Cascade */}
       <main className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pt-7 pb-5 text-center md:pt-9">
-        {/* Soft Center Radial Veil protecting both headline and card stack from orbiting icons */}
+        {/* Soft Center Radial Veil protecting both headline and card stack */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 bottom-0 -z-10"
@@ -603,7 +504,7 @@ export function OrbitalHero() {
           </Link>
         </div>
 
-        {/* Distilled 3-Card Stepped Cascade (Zero Truncation, Zero Sliced Letters) */}
+        {/* Distilled 3-Card Stepped Cascade with Bespoke Company Logos */}
         <div
           className="orbital-stack-wrap relative mt-7 w-full max-w-[440px]"
           onMouseEnter={() => setIsPaused(true)}
@@ -630,19 +531,9 @@ export function OrbitalHero() {
                 className={`orbital-card-${index} absolute inset-x-0 top-0 flex h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[#E4E4E7]/90 bg-white px-5 text-left shadow-[0_10px_28px_-8px_rgba(9,9,11,0.09)] transition-colors will-change-transform hover:border-[#D4D4D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]`}
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
-                      card.avatarTone === "emerald"
-                        ? "bg-[#ECFDF5] text-[#059669]"
-                        : card.avatarTone === "slate"
-                          ? "bg-[#F4F4F5] text-[#09090B]"
-                          : "bg-[#09090B] text-white"
-                    }`}
-                  >
-                    {card.avatarInitials}
-                  </span>
+                  <MockupCompanyAvatar kind={card.logoKind} />
                   <div className="min-w-0">
-                    <div className="truncate text-[13.5px] leading-snug text-[#52525B]">
+                    <div className="truncate text-sm leading-snug text-[#52525B]">
                       <span className="font-semibold text-[#09090B]">{card.entity}</span>{" "}
                       <span>{card.actionText}</span>{" "}
                       <span className="font-semibold text-[#09090B] tabular-nums">
@@ -685,19 +576,21 @@ export function OrbitalHero() {
         </div>
       </main>
 
-      {/* Bottom Monochrome Venture Ecosystem Trust Bar */}
-      <footer className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-6 text-center md:px-6">
+      {/* Bottom Official Monochrome Wordmark Trust Bar */}
+      <footer className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
         <p className="text-xs font-medium text-[#52525B]">
           Built for modern venture firms &amp; high-growth finance teams
         </p>
-        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 md:gap-x-10">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-9 gap-y-3 md:gap-x-11">
           {ORBITAL_TRUST_LOGOS.map((brand) => (
-            <span
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               key={brand.name}
-              className={`select-none text-[#71717A] transition-colors hover:text-[#09090B] ${brand.styleClass}`}
-            >
-              {brand.name}
-            </span>
+              src={brand.src}
+              alt={brand.name}
+              className={`${brand.heightClass} w-auto object-contain opacity-55 grayscale transition-all duration-200 hover:opacity-100 hover:grayscale-0 select-none`}
+              draggable={false}
+            />
           ))}
         </div>
       </footer>

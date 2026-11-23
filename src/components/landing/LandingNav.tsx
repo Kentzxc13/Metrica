@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { MetricaLogo } from "@/components/brand/BrandMarks";
 import { NAV_ANCHORS } from "./landingData";
 
 export function LandingNav() {
@@ -12,12 +13,7 @@ export function LandingNav() {
             href="/"
             className="flex items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded bg-[#09090B] font-mono text-xs font-bold tracking-tight text-white"
-              aria-hidden="true"
-            >
-              M
-            </span>
+            <MetricaLogo className="h-6 w-6 shrink-0" />
             <span className="text-sm font-semibold tracking-[-0.02em] text-[#09090B]">
               Metrica
             </span>
