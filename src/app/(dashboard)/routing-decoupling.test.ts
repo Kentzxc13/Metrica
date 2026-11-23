@@ -32,5 +32,6 @@ test('Internal dashboard navigation targets /dashboard rather than /', () => {
     assert.ok(!/href=["']\/["']/.test(content), `${rel} still contains href="/"`);
     assert.ok(!/router\.push\(["']\/["']\)/.test(content), `${rel} still calls router.push("/")`);
     assert.ok(!/pathname === ["']\/["']/.test(content), `${rel} still checks pathname === "/"`);
+    assert.ok(!/=== ['"]dashboard['"] \? ['"]\/['"]/.test(content), `${rel} still resolves 'dashboard' to '/'`);
   }
 });

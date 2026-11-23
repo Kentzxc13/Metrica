@@ -42,21 +42,21 @@ function BentoVisual({ kind }: { kind: BentoCapability["kind"] }) {
     return (
       <div className="mt-5 divide-y divide-[#F4F4F5] rounded border border-[#E4E4E7]">
         <div className="grid grid-cols-12 bg-[#F4F4F5] px-3 py-1.5">
-          <span className="label-caps col-span-5 text-[#71717A]">BENCHMARK</span>
-          <span className="label-caps col-span-2 text-right text-[#71717A]">NORTH</span>
-          <span className="label-caps col-span-2 text-right text-[#71717A]">PEER</span>
-          <span className="label-caps col-span-3 text-right text-[#71717A]">SPREAD</span>
+          <span className="label-caps col-span-4 text-[#52525B] sm:col-span-5">BENCHMARK</span>
+          <span className="label-caps col-span-3 text-right text-[#52525B] sm:col-span-2">NORTH</span>
+          <span className="label-caps col-span-2 text-right text-[#52525B]">PEER</span>
+          <span className="label-caps col-span-3 text-right text-[#52525B]">SPREAD</span>
         </div>
         {COMPARISON_ROWS.map((row) => (
           <div
             key={row.metric}
-            className="grid grid-cols-12 items-center px-3 py-2 text-xs"
+            className="grid grid-cols-12 items-center px-3 py-2 text-[11px] sm:text-xs"
           >
-            <span className="col-span-5 font-medium text-[#09090B]">{row.metric}</span>
-            <span className="metric-tabular col-span-2 text-right text-[#09090B] tabular-nums">
+            <span className="col-span-4 font-medium text-[#09090B] sm:col-span-5">{row.metric}</span>
+            <span className="metric-tabular col-span-3 text-right text-[#09090B] tabular-nums sm:col-span-2">
               {row.a}
             </span>
-            <span className="metric-tabular col-span-2 text-right text-[#71717A] tabular-nums">
+            <span className="metric-tabular col-span-2 text-right text-[#52525B] tabular-nums">
               {row.b}
             </span>
             <span className="metric-tabular col-span-3 text-right text-[#059669] tabular-nums">

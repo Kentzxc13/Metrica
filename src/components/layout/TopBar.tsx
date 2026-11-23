@@ -188,7 +188,7 @@ export function TopBar() {
                                                 if (alert.actionCompanyId) {
                                                     setSelectedCompanyId(alert.actionCompanyId);
                                                 }
-                                                const targetPath = alert.actionNav === 'dashboard' ? '/' : `/${alert.actionNav}`;
+                                                const targetPath = alert.actionNav === 'dashboard' ? '/dashboard' : `/${alert.actionNav}`;
                                                 router.push(targetPath);
                                             }
                                             setIsNotificationsOpen(false);

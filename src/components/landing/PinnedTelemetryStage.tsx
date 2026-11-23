@@ -90,7 +90,7 @@ function ChapterVisual({ kind }: { kind: TelemetryVisualKind }) {
             <div className="mt-1 flex items-baseline gap-2.5">
               <span className="font-mono text-3xl font-semibold tracking-[-0.03em] text-[#FAFAFA] tabular-nums">
                 {CHAPTER_VISUAL_DATA.screeningScore}
-                <span className="text-base font-normal text-[#71717A]"> / 100</span>
+                <span className="text-base font-normal text-[#A1A1AA]"> / 100</span>
               </span>
               <span className="badge-sm rounded border border-[#065F46] bg-[#064E3B]/50 px-1.5 py-0.5 text-[#10B981]">
                 {CHAPTER_VISUAL_DATA.screeningVerdict}
@@ -212,21 +212,29 @@ function ChapterVisual({ kind }: { kind: TelemetryVisualKind }) {
         {CHAPTER_VISUAL_DATA.ledgerEvents.map((ev) => (
           <div
             key={ev.id}
-            className="grid grid-cols-12 items-center gap-2 px-3 py-3 font-mono text-xs tabular-nums"
+            className="flex flex-col gap-1.5 px-3 py-3 font-mono text-xs tabular-nums sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
           >
-            <span className="col-span-2 text-[#A1A1AA]">{ev.id}</span>
-            <span className="col-span-5 truncate text-[#FAFAFA]">{ev.eventType}</span>
-            <span className="col-span-2 text-right text-[#10B981]">{ev.amount}</span>
-            <div className="col-span-3 flex justify-end">
-              <span
-                className={`badge-sm rounded border px-1.5 py-0.5 ${
-                  ev.status === "VERIFIED"
-                    ? "border-[#065F46] bg-[#064E3B]/50 text-[#10B981]"
-                    : "border-[#27272A] bg-[#18181B] text-[#E4E4E7]"
-                }`}
-              >
-                {ev.status}
+            <div className="flex items-center justify-between sm:contents">
+              <span className="text-[#A1A1AA] sm:col-span-2">{ev.id}</span>
+              <span className="text-[#10B981] sm:order-3 sm:col-span-3 sm:text-right">
+                {ev.amount}
               </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 sm:contents">
+              <span className="truncate text-[#FAFAFA] sm:order-2 sm:col-span-4">
+                {ev.eventType}
+              </span>
+              <div className="flex justify-end sm:order-4 sm:col-span-3">
+                <span
+                  className={`badge-sm rounded border px-1.5 py-0.5 ${
+                    ev.status === "VERIFIED"
+                      ? "border-[#065F46] bg-[#064E3B]/50 text-[#10B981]"
+                      : "border-[#27272A] bg-[#18181B] text-[#E4E4E7]"
+                  }`}
+                >
+                  {ev.status}
+                </span>
+              </div>
             </div>
           </div>
         ))}
@@ -328,7 +336,7 @@ export function PinnedTelemetryStage() {
       {/* Desktop Pinned Stage (lg+) */}
       <div
         ref={pinContainerRef}
-        className="hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20"
+        className="hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-20 lg:pb-10"
       >
         <div className="mx-auto w-full max-w-7xl px-8">
           {/* Header Row */}
@@ -380,25 +388,25 @@ export function PinnedTelemetryStage() {
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-mono text-[11px] font-semibold tracking-[0.06em] tabular-nums ${
-                          isActive ? "text-[#10B981]" : "text-[#71717A]"
+                          isActive ? "text-[#10B981]" : "text-[#A1A1AA]"
                         }`}
                       >
                         {chapter.index}
                       </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#71717A]">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#A1A1AA]">
                         {chapter.href}
                       </span>
                     </div>
                     <h3
                       className={`mt-1.5 text-base font-semibold tracking-[-0.015em] ${
-                        isActive ? "text-[#FAFAFA]" : "text-[#A1A1AA]"
+                        isActive ? "text-[#FAFAFA]" : "text-[#D4D4D8]"
                       }`}
                     >
                       {chapter.title}
                     </h3>
                     <p
                       className={`mt-1 text-xs leading-relaxed ${
-                        isActive ? "text-[#D4D4D8]" : "text-[#71717A]"
+                        isActive ? "text-[#E4E4E7]" : "text-[#A1A1AA]"
                       }`}
                     >
                       {chapter.description}
@@ -429,14 +437,14 @@ export function PinnedTelemetryStage() {
                   </Link>
                 </div>
 
-                {/* Cross-Faded Panel Viewport */}
-                <div className="relative min-h-[396px] p-6">
+                {/* Cross-Faded Panel Viewport (CSS Grid stack auto-sizes to tallest panel) */}
+                <div className="grid p-6">
                   {TELEMETRY_CHAPTERS.map((chapter, index) => {
                     const isVisibleFallback = !isPinnedActive && index === activeIndex;
                     return (
                       <div
                         key={chapter.id}
-                        className={`stage-panel-${index} absolute inset-6 will-change-transform ${
+                        className={`stage-panel-${index} [grid-area:1/1] will-change-transform ${
                           isPinnedActive
                             ? ""
                             : isVisibleFallback

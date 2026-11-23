@@ -58,11 +58,11 @@ export function MetricStrip() {
       className="border-y border-[#E4E4E7] bg-white"
     >
       <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
-        <div className="grid grid-cols-2 divide-y divide-[#E4E4E7] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-2 lg:grid-cols-4">
           {PROOF_METRICS.map((metric, index) => (
             <div
               key={metric.id}
-              className="flex flex-col justify-between px-4 py-6 first:pl-0 odd:pr-4 even:border-l even:border-[#E4E4E7] lg:px-6 lg:py-8 lg:even:border-l"
+              className="flex flex-col justify-between border-[#E4E4E7] px-4 py-6 max-lg:[&:nth-child(-n+2)]:border-b max-lg:even:border-l max-lg:odd:pl-0 lg:border-l lg:first:border-l-0 lg:px-6 lg:first:pl-0 lg:py-8"
             >
               <span
                 ref={(el) => {

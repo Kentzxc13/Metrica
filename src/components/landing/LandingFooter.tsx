@@ -30,7 +30,7 @@ export function LandingFooter() {
           ))}
         </nav>
 
-        <span className="label-caps text-[#71717A]">Venture Precision Design System</span>
+        <span className="label-caps text-[#A1A1AA]">Venture Precision Design System</span>
       </div>
     </footer>
   );

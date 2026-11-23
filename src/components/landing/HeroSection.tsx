@@ -20,24 +20,24 @@ export function HeroSection() {
         });
 
         tl.addLabel("badge")
-          .from(".hero-badge", { y: 14, autoAlpha: 0 }, "badge")
-          .addLabel("headline", "+=0.05")
-          .from(".hero-headline", { y: 20, autoAlpha: 0 }, "headline")
-          .from(".hero-sub", { y: 16, autoAlpha: 0, duration: 0.55 }, "headline+=0.12")
-          .addLabel("cta", "-=0.35")
-          .from(".hero-cta", { y: 14, autoAlpha: 0, stagger: 0.08, duration: 0.5 }, "cta")
-          .addLabel("preview", "-=0.3")
-          .from(".hero-preview", { y: 24, autoAlpha: 0, duration: 0.75 }, "preview")
+          .from(".hero-badge", { y: 14, autoAlpha: 0, duration: 0.45 }, "badge")
+          .addLabel("headline", "badge+=0.06")
+          .from(".hero-headline", { y: 18, autoAlpha: 0, duration: 0.55 }, "headline")
+          .from(".hero-sub", { y: 14, autoAlpha: 0, duration: 0.5 }, "headline+=0.1")
+          .addLabel("cta", "headline+=0.14")
+          .from(".hero-cta", { y: 12, autoAlpha: 0, stagger: 0.06, duration: 0.45 }, "cta")
+          .addLabel("preview", "badge+=0.12")
+          .from(".hero-preview", { y: 20, autoAlpha: 0, duration: 0.65 }, "preview")
           .from(
             ".hero-needle-bar",
             {
               scaleY: 0.15,
               transformOrigin: "bottom center",
-              stagger: 0.03,
-              duration: 0.55,
+              stagger: 0.025,
+              duration: 0.5,
               ease: "power2.out",
             },
-            "preview+=0.18"
+            "preview+=0.15"
           );
       });
 
@@ -169,11 +169,12 @@ export function HeroSection() {
           </div>
 
           {/* Right Column: Executive Cockpit Preview */}
-          <div ref={previewScrollRef} className="hero-preview lg:col-span-6">
-            <div
-              ref={previewCardRef}
-              className="card-shadow rounded-lg border border-[#E4E4E7] bg-white will-change-transform"
-            >
+          <div ref={previewScrollRef} className="lg:col-span-6 will-change-transform">
+            <div className="hero-preview will-change-transform">
+              <div
+                ref={previewCardRef}
+                className="card-shadow rounded-lg border border-[#E4E4E7] bg-white will-change-transform"
+              >
               {/* Cockpit Top Bar */}
               <div className="flex items-center justify-between border-b border-[#E4E4E7] bg-[#F4F4F5]/70 px-4 py-2.5">
                 <div className="flex items-center gap-2">
@@ -245,27 +246,30 @@ export function HeroSection() {
               {/* Portfolio Ticker Strip */}
               <div className="divide-y divide-[#F4F4F5]">
                 <div className="grid grid-cols-12 bg-[#F4F4F5]/60 px-4 py-2">
-                  <span className="label-caps col-span-5 text-[#71717A]">ENTITY</span>
-                  <span className="label-caps col-span-3 text-right text-[#71717A]">ARR</span>
-                  <span className="label-caps col-span-2 text-right text-[#71717A]">NDR</span>
-                  <span className="label-caps col-span-2 text-right text-[#71717A]">STATE</span>
+                  <span className="label-caps col-span-6 text-[#52525B] sm:col-span-5">ENTITY</span>
+                  <span className="label-caps col-span-3 text-right text-[#52525B]">ARR</span>
+                  <span className="label-caps hidden sm:block sm:col-span-2 text-right text-[#52525B]">NDR</span>
+                  <span className="label-caps col-span-3 text-right text-[#52525B] sm:col-span-2">STATE</span>
                 </div>
                 {HERO_TICKER_ROWS.map((row) => (
                   <div
                     key={row.company}
                     className="grid grid-cols-12 items-center px-4 py-2.5 text-xs"
                   >
-                    <div className="col-span-5 flex flex-col">
+                    <div className="col-span-6 flex flex-col sm:col-span-5">
                       <span className="font-medium text-[#09090B]">{row.company}</span>
-                      <span className="font-mono text-[10px] text-[#71717A]">{row.sector}</span>
+                      <span className="font-mono text-[10px] text-[#71717A]">
+                        {row.sector}
+                        <span className="sm:hidden"> · NDR {row.ndr}</span>
+                      </span>
                     </div>
                     <span className="metric-tabular col-span-3 text-right text-[#09090B] tabular-nums">
                       {row.arr}
                     </span>
-                    <span className="metric-tabular col-span-2 text-right text-[#52525B] tabular-nums">
+                    <span className="metric-tabular hidden sm:block sm:col-span-2 text-right text-[#52525B] tabular-nums">
                       {row.ndr}
                     </span>
-                    <div className="col-span-2 flex justify-end">
+                    <div className="col-span-3 flex justify-end sm:col-span-2">
                       <span
                         className={`badge-sm inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
                           row.status === "Healthy"
@@ -284,6 +288,7 @@ export function HeroSection() {
                     </div>
                   </div>
                 ))}
+              </div>
               </div>
             </div>
           </div>
