@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import {
   CHAPTER_VISUAL_DATA,
   TELEMETRY_CHAPTERS,
@@ -243,7 +243,6 @@ function ChapterVisual({ kind }: { kind: TelemetryVisualKind }) {
 export function PinnedTelemetryStage() {
   const sectionRef = useRef<HTMLElement>(null);
   const pinContainerRef = useRef<HTMLDivElement>(null);
-  const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isPinnedActive, setIsPinnedActive] = useState<boolean>(false);
 
@@ -264,6 +263,7 @@ export function PinnedTelemetryStage() {
 
         const tl = gsap.timeline({
           scrollTrigger: {
+            id: "pinned-telemetry-stage",
             trigger: triggerEl,
             pin: true,
             start: "top top",
@@ -293,16 +293,12 @@ export function PinnedTelemetryStage() {
           .to({}, { duration: 0.55 }, 3.45)
           .to(".stage-progress-fill", { scaleX: 1, ease: "none", duration: 4.0 }, 0);
 
-        timelineRef.current = tl;
-
         return () => {
-          timelineRef.current = null;
           setIsPinnedActive(false);
         };
       });
 
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: reduce)", () => {
-        timelineRef.current = null;
         setIsPinnedActive(false);
       });
     },
@@ -310,7 +306,7 @@ export function PinnedTelemetryStage() {
   );
 
   const handleSelectChapter = contextSafe((chapter: TelemetryChapter, index: number) => {
-    const scrollTrigger = timelineRef.current?.scrollTrigger;
+    const scrollTrigger = ScrollTrigger.getById("pinned-telemetry-stage");
     if (isPinnedActive && scrollTrigger) {
       const targetY = scrollTrigger.labelToScroll(chapter.label);
       if (typeof targetY === "number" && !Number.isNaN(targetY)) {
@@ -434,18 +430,18 @@ export function PinnedTelemetryStage() {
                 </div>
 
                 {/* Cross-Faded Panel Viewport */}
-                <div className="relative min-h-[380px] p-6">
+                <div className="relative min-h-[396px] p-6">
                   {TELEMETRY_CHAPTERS.map((chapter, index) => {
                     const isVisibleFallback = !isPinnedActive && index === activeIndex;
                     return (
                       <div
                         key={chapter.id}
-                        className={`stage-panel-${index} inset-6 will-change-transform ${
+                        className={`stage-panel-${index} absolute inset-6 will-change-transform ${
                           isPinnedActive
-                            ? "absolute"
+                            ? ""
                             : isVisibleFallback
-                              ? "relative block"
-                              : "hidden"
+                              ? "opacity-100 visible"
+                              : "pointer-events-none invisible opacity-0"
                         }`}
                       >
                         <ChapterVisual kind={chapter.visualKind} />
