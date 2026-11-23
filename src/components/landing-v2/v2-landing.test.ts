@@ -6,6 +6,7 @@ import {
   COCKPIT_KPI_CARDS,
   COCKPIT_MATRIX_SERIES,
   COCKPIT_NEEDLE_BARS,
+  TELEMETRY_RIBBON_ITEMS,
   BENCHMARK_ROWS,
   SCREENING_DEALS,
   CAPTABLE_ROWS,
@@ -17,35 +18,38 @@ import {
 const v2Dir = __dirname;
 const appDir = path.resolve(__dirname, '../../app');
 
-test('v2Data mirrors authentic Metrica dashboard schemas without DashboardContext or @/data', () => {
+test('v2Data mirrors authentic Metrica dashboard schemas without exposing internal webhook endpoints or secrets', () => {
   assert.deepEqual(
     COCKPIT_KPI_CARDS.map((k) => k.label),
     ['Total Revenue', 'Total Orders', 'New Customers', 'Conversion Rate']
   );
-  assert.equal(COCKPIT_MATRIX_SERIES.Monthly.cols.length, 21);
+  assert.equal(COCKPIT_MATRIX_SERIES.Monthly.cols.length, 36);
   assert.equal(COCKPIT_NEEDLE_BARS.length, 11);
+  assert.ok(TELEMETRY_RIBBON_ITEMS.length >= 6);
   assert.equal(BENCHMARK_ROWS.length, 4);
   assert.equal(SCREENING_DEALS.length, 2);
-  assert.equal(CAPTABLE_ROWS.length, 3);
-  assert.equal(AUDIT_LEDGER_ROWS.length, 3);
+  assert.equal(CAPTABLE_ROWS.length, 4);
+  assert.equal(AUDIT_LEDGER_ROWS.length, 4);
   assert.equal(PIPELINE_ROWS.length, 3);
   assert.equal(V2_PRINCIPLES.length, 3);
 
   const src = fs.readFileSync(path.join(v2Dir, 'v2Data.ts'), 'utf8');
   assert.ok(!src.includes('DashboardContext') && !src.includes('@/data'));
+  assert.ok(!src.includes('/api/webhooks'), 'public landing data must not expose internal webhook URLs');
+  assert.ok(!src.includes('whsec_'), 'public landing data must not expose webhook signing secret prefixes');
 });
 
-test('V2CockpitShowcase renders exact dashboard Matrix Cell-Block + 11-bar Needle Chart with GSAP', () => {
+test('V2CockpitShowcase centers heading cleanly and renders dense 36-col Matrix Cell-Block + grounded Needle Chart', () => {
   const src = fs.readFileSync(path.join(v2Dir, 'V2CockpitShowcase.tsx'), 'utf8');
   assert.ok(src.includes('Sales Trend') && src.includes('Revenue Breakdown'));
-  assert.ok(src.includes('Weekly') && src.includes('Monthly') && src.includes('Yearly'));
-  assert.ok(src.includes('rounded-[1.5px]'), 'must use authentic square matrix cell blocks');
+  assert.ok(src.includes('repeat(36, minmax(0, 1fr))'), 'must use dense 36-col micro-cell matrix matching /dashboard');
+  assert.ok(!src.includes('Open Live Workspace'), 'redundant floating cockpit header button must be removed');
   assert.ok(src.includes('useGSAP(') && src.includes('scope:') && src.includes('contextSafe'));
   assert.ok(src.includes('gsap.matchMedia()'));
   assert.ok(!src.includes('DashboardContext') && !src.includes('DashboardShell'));
 });
 
-test('V2WorkspaceTour renders 100% authentic dashboard table headers and desktop-pinned ScrollTrigger', () => {
+test('V2WorkspaceTour renders standalone single-layer dashboard cards with integrated vertical rail and authentic headers', () => {
   const src = fs.readFileSync(path.join(v2Dir, 'V2WorkspaceTour.tsx'), 'utf8');
   for (const exactHeader of [
     'MRR (Revenue)',
@@ -60,14 +64,17 @@ test('V2WorkspaceTour renders 100% authentic dashboard table headers and desktop
   ]) {
     assert.ok(src.includes(exactHeader), `V2WorkspaceTour missing real dashboard header: ${exactHeader}`);
   }
+  assert.ok(src.includes('v2-tour-rail-fill'), 'must use integrated vertical progress rail');
+  assert.ok(!src.includes('bg-[#f3f4f7] p-5'), 'must not nest white cards inside an outer gray container card');
   assert.ok(src.includes('pin: true') && src.includes('scrub: 0.6'));
   assert.ok(src.includes('gsap.matchMedia()') && src.includes('labelToScroll'));
   assert.ok(!src.includes('overflow-hidden'), 'must not put overflow-hidden on pinned ancestor');
 });
 
-test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, and /v2 page assemble cleanly with zero V1 section reuse', () => {
+test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibbon, and /v2 page assemble cleanly', () => {
   const pipes = fs.readFileSync(path.join(v2Dir, 'V2PipelinesGovernance.tsx'), 'utf8');
-  assert.ok(pipes.includes('Pipeline &amp; Venture') || pipes.includes('Pipeline & Venture'));
+  assert.ok(pipes.includes('Security &amp; Verification'), 'must show security posture instead of internal endpoints');
+  assert.ok(!pipes.includes('whsec_') && !pipes.includes('/api/webhooks'));
   assert.ok(pipes.includes('Quarterly Meeting Cadence Schedule'));
   assert.ok(pipes.includes('ScrollTrigger.batch('));
 
@@ -77,11 +84,16 @@ test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, and /v2 page as
 
   const footer = fs.readFileSync(path.join(v2Dir, 'V2ClosingFooter.tsx'), 'utf8');
   assert.ok(footer.includes('MetricaLogo') && footer.includes('/dashboard'));
+  assert.ok(footer.includes('sm:flex-row') && footer.includes('whitespace-nowrap'), 'closing CTAs must align horizontally side-by-side');
+
+  const ribbon = fs.readFileSync(path.join(v2Dir, 'V2TelemetryRibbon.tsx'), 'utf8');
+  assert.ok(ribbon.includes('v2-ribbon-track') && ribbon.includes('gsap.matchMedia()'));
 
   const v2Page = fs.readFileSync(path.join(appDir, 'v2/page.tsx'), 'utf8');
   for (const section of [
     'OrbitalHero',
     'V2CockpitShowcase',
+    'V2TelemetryRibbon',
     'V2WorkspaceTour',
     'V2PipelinesGovernance',
     'V2PrinciplesStrip',

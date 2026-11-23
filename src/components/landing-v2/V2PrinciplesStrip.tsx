@@ -39,7 +39,7 @@ export function V2PrinciplesStrip() {
     <section
       id="principles"
       ref={sectionRef}
-      className="border-t border-[#E4E4E7]/80 bg-white py-20 md:py-24"
+      className="bg-white py-16 md:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
         <div className="max-w-xl">
@@ -48,9 +48,9 @@ export function V2PrinciplesStrip() {
           </h2>
         </div>
 
-        <div className="v2-principle-rule mt-10 h-px w-full bg-[#E4E4E7] will-change-transform" />
+        <div className="v2-principle-rule mt-8 h-px w-full bg-[#E4E4E7] will-change-transform" />
 
-        <div className="mt-8 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+        <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-8">
           {V2_PRINCIPLES.map((item) => (
             <div key={item.id} className="v2-principle-col will-change-transform">
               <h3 className="text-base font-semibold tracking-[-0.015em] text-[#09090B]">

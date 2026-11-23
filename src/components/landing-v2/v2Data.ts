@@ -83,8 +83,8 @@ export interface PipelineConnectorRow {
   readonly pipeline: string;
   readonly venture: string;
   readonly protocol: string;
-  readonly endpoint: string;
-  readonly sha256: string;
+  readonly securityTitle: string;
+  readonly securityDetail: string;
   readonly latency: string;
   readonly status: "Healthy";
 }
@@ -141,6 +141,28 @@ export const COCKPIT_KPI_CARDS: ReadonlyArray<CockpitKpiCard> = [
   },
 ];
 
+// Dense 36-column x 14-row matrix series matching /dashboard's tactile micro-cell density
+const WEEKLY_RAW: ReadonlyArray<[number, number]> = [
+  [3,1],[4,1],[4,2],[5,1],[4,2],[5,2],[6,1],[5,2],[6,2],[7,1],[6,2],[7,2],
+  [8,1],[7,2],[6,2],[7,2],[8,2],[9,1],[8,2],[7,2],[8,2],[9,2],[10,1],[9,2],
+  [8,2],[9,2],[10,2],[11,1],[10,2],[9,2],[10,2],[11,2],[11,2],[10,2],[11,2],[12,1],
+];
+
+const MONTHLY_RAW: ReadonlyArray<[number, number]> = [
+  [2,1],[3,1],[3,2],[4,1],[4,2],[5,1],[4,2],[5,2],[6,1],[5,2],[6,2],[7,1],
+  [6,2],[7,2],[7,1],[8,2],[7,2],[8,2],[9,1],[8,2],[9,2],[9,2],[8,2],[9,2],
+  [10,1],[9,2],[10,2],[10,2],[11,1],[10,2],[11,2],[11,2],[10,2],[11,2],[12,2],[11,2],
+];
+
+const YEARLY_RAW: ReadonlyArray<[number, number]> = [
+  [1,1],[2,1],[2,1],[3,1],[3,2],[3,1],[4,1],[4,2],[5,1],[5,2],[5,1],[6,2],
+  [6,1],[6,2],[7,1],[7,2],[7,2],[8,1],[8,2],[8,2],[9,1],[9,2],[9,2],[10,1],
+  [9,2],[10,2],[10,2],[11,1],[10,2],[11,2],[11,2],[12,1],[11,2],[12,2],[12,2],[13,1],
+];
+
+const toMatrixCols = (raw: ReadonlyArray<[number, number]>): ReadonlyArray<CockpitMatrixCol> =>
+  raw.map(([activeCells, newCells]) => ({ activeCells, newCells }));
+
 export const COCKPIT_MATRIX_SERIES: Record<
   CockpitTimeframe,
   {
@@ -156,57 +178,47 @@ export const COCKPIT_MATRIX_SERIES: Record<
     existingTotal: "$34,120",
     newTotal: "$12,720",
     monthLabels: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
-    cols: [
-      { active: 4, added: 1 }, { active: 5, added: 1 }, { active: 4, added: 2 }, { active: 6, added: 1 },
-      { active: 5, added: 2 }, { active: 7, added: 1 }, { active: 6, added: 2 }, { active: 8, added: 1 },
-      { active: 7, added: 2 }, { active: 6, added: 1 }, { active: 8, added: 2 }, { active: 9, added: 1 },
-      { active: 7, added: 2 }, { active: 8, added: 2 }, { active: 9, added: 2 }, { active: 8, added: 1 },
-      { active: 7, added: 2 }, { active: 9, added: 2 }, { active: 10, added: 1 }, { active: 9, added: 2 },
-      { active: 8, added: 2 },
-    ].map((c) => ({ activeCells: c.active, newCells: c.added })),
+    cols: toMatrixCols(WEEKLY_RAW),
   },
   Monthly: {
     headline: "$184,920",
     existingTotal: "$136,400",
     newTotal: "$48,520",
     monthLabels: ["SEP", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR"],
-    cols: [
-      { active: 3, added: 1 }, { active: 4, added: 1 }, { active: 5, added: 1 }, { active: 4, added: 2 },
-      { active: 5, added: 2 }, { active: 6, added: 1 }, { active: 5, added: 2 }, { active: 7, added: 1 },
-      { active: 6, added: 2 }, { active: 7, added: 2 }, { active: 8, added: 1 }, { active: 7, added: 2 },
-      { active: 8, added: 2 }, { active: 9, added: 1 }, { active: 8, added: 2 }, { active: 9, added: 2 },
-      { active: 10, added: 1 }, { active: 9, added: 2 }, { active: 10, added: 2 }, { active: 11, added: 1 },
-      { active: 10, added: 2 },
-    ].map((c) => ({ activeCells: c.active, newCells: c.added })),
+    cols: toMatrixCols(MONTHLY_RAW),
   },
   Yearly: {
     headline: "$2,219,040",
     existingTotal: "$1,688,400",
     newTotal: "$530,640",
     monthLabels: ["Q1", "Q2", "Q3", "Q4", "Q1", "Q2", "Q3"],
-    cols: [
-      { active: 2, added: 1 }, { active: 3, added: 1 }, { active: 3, added: 2 }, { active: 4, added: 1 },
-      { active: 5, added: 1 }, { active: 5, added: 2 }, { active: 6, added: 1 }, { active: 6, added: 2 },
-      { active: 7, added: 2 }, { active: 7, added: 1 }, { active: 8, added: 2 }, { active: 8, added: 2 },
-      { active: 9, added: 1 }, { active: 9, added: 2 }, { active: 10, added: 1 }, { active: 10, added: 2 },
-      { active: 10, added: 2 }, { active: 11, added: 1 }, { active: 11, added: 2 }, { active: 11, added: 2 },
-      { active: 12, added: 1 },
-    ].map((c) => ({ activeCells: c.active, newCells: c.added })),
+    cols: toMatrixCols(YEARLY_RAW),
   },
 };
 
 export const COCKPIT_NEEDLE_BARS: ReadonlyArray<CockpitNeedleBar> = [
-  { id: "n1", date: "03 JAN", basePx: 62, expansionPx: 28, total: "$14.2k" },
-  { id: "n2", date: "06 JAN", basePx: 74, expansionPx: 34, total: "$16.8k" },
-  { id: "n3", date: "09 JAN", basePx: 68, expansionPx: 30, total: "$15.4k" },
-  { id: "n4", date: "12 JAN", basePx: 88, expansionPx: 42, total: "$19.6k" },
-  { id: "n5", date: "15 JAN", basePx: 96, expansionPx: 46, total: "$21.4k" },
-  { id: "n6", date: "18 JAN", basePx: 112, expansionPx: 54, total: "$24.8k" },
-  { id: "n7", date: "21 JAN", basePx: 92, expansionPx: 40, total: "$20.1k" },
-  { id: "n8", date: "24 JAN", basePx: 104, expansionPx: 48, total: "$22.9k" },
-  { id: "n9", date: "26 JAN", basePx: 84, expansionPx: 38, total: "$18.7k" },
-  { id: "n10", date: "28 JAN", basePx: 118, expansionPx: 56, total: "$26.1k" },
-  { id: "n11", date: "30 JAN", basePx: 126, expansionPx: 60, total: "$28.4k" },
+  { id: "n1", date: "03 JAN", basePx: 64, expansionPx: 26, total: "$14.2k" },
+  { id: "n2", date: "06 JAN", basePx: 76, expansionPx: 32, total: "$16.8k" },
+  { id: "n3", date: "09 JAN", basePx: 70, expansionPx: 28, total: "$15.4k" },
+  { id: "n4", date: "12 JAN", basePx: 92, expansionPx: 38, total: "$19.6k" },
+  { id: "n5", date: "15 JAN", basePx: 100, expansionPx: 42, total: "$21.4k" },
+  { id: "n6", date: "18 JAN", basePx: 118, expansionPx: 48, total: "$24.8k" },
+  { id: "n7", date: "21 JAN", basePx: 94, expansionPx: 38, total: "$20.1k" },
+  { id: "n8", date: "24 JAN", basePx: 108, expansionPx: 44, total: "$22.9k" },
+  { id: "n9", date: "26 JAN", basePx: 86, expansionPx: 36, total: "$18.7k" },
+  { id: "n10", date: "28 JAN", basePx: 124, expansionPx: 50, total: "$26.1k" },
+  { id: "n11", date: "30 JAN", basePx: 132, expansionPx: 54, total: "$28.4k" },
+];
+
+export const TELEMETRY_RIBBON_ITEMS: ReadonlyArray<string> = [
+  "Event-Driven Ingestion",
+  "Sub-40ms Replay",
+  "HMAC-SHA256 Signed",
+  "Zero Duplicate MRR",
+  "Real-Time Cap Table",
+  "Automated Churn Alerts",
+  "SOC2 Audit Lineage",
+  "Out-of-Order Safe",
 ];
 
 export const BENCHMARK_ROWS: ReadonlyArray<BenchmarkRow> = [
@@ -332,6 +344,18 @@ export const CAPTABLE_ROWS: ReadonlyArray<CapTableRow> = [
     moic: "1.17x",
     rights: "Pro-Rata · MFN",
   },
+  {
+    id: "cap-qb",
+    venture: "QuickBill SaaS",
+    sector: "SMB Billing",
+    stageClass: "Seed+ · Pref Seed",
+    capitalInvested: "$1.10M",
+    ownershipPct: "9.4%",
+    postMoneyVal: "$11.2M",
+    holdingNetValue: "$1.05M",
+    moic: "0.95x",
+    rights: "Info Rights",
+  },
 ];
 
 export const AUDIT_LEDGER_ROWS: ReadonlyArray<AuditLedgerRow> = [
@@ -371,16 +395,29 @@ export const AUDIT_LEDGER_ROWS: ReadonlyArray<AuditLedgerRow> = [
     gateway: "Smart Dunning",
     status: "Replayed",
   },
+  {
+    id: "led-4",
+    timestampUtc: "13:58:19 UTC",
+    eventCode: "evt_9409",
+    eventName: "charge.succeeded",
+    customer: "Talan Korsgaard",
+    workspace: "NexusData Labs",
+    mrrMovement: "+$2,400",
+    positive: true,
+    gateway: "Stripe Live",
+    status: "Verified",
+  },
 ];
 
+// Security-safe public posture: never expose literal internal endpoints or secret key prefixes
 export const PIPELINE_ROWS: ReadonlyArray<PipelineConnectorRow> = [
   {
     id: "pipe-1",
     pipeline: "Stripe Billing Stream",
     venture: "CloudNest Inc.",
-    protocol: "HTTPS Webhook",
-    endpoint: "/api/webhooks/stripe?c=cloudnest",
-    sha256: "sha256:whsec_94a1...f8c2",
+    protocol: "Signed Webhook",
+    securityTitle: "HMAC-SHA256 Verified",
+    securityDetail: "Idempotent · Zero duplicate MRR",
     latency: "34ms · 1.2k/hr",
     status: "Healthy",
   },
@@ -388,9 +425,9 @@ export const PIPELINE_ROWS: ReadonlyArray<PipelineConnectorRow> = [
     id: "pipe-2",
     pipeline: "Treasury Event Rail",
     venture: "AcquiredFlow",
-    protocol: "HTTPS Webhook",
-    endpoint: "/api/webhooks/stripe?c=acquiredflow",
-    sha256: "sha256:whsec_71b4...d3a9",
+    protocol: "Signed Webhook",
+    securityTitle: "TLS 1.3 · Key Rotated",
+    securityDetail: "Out-of-order timestamp guard",
     latency: "41ms · 840/hr",
     status: "Healthy",
   },
@@ -398,9 +435,9 @@ export const PIPELINE_ROWS: ReadonlyArray<PipelineConnectorRow> = [
     id: "pipe-3",
     pipeline: "Billing Audit Feed",
     venture: "QuickBill SaaS",
-    protocol: "HTTPS Webhook",
-    endpoint: "/api/webhooks/stripe?c=quickbill",
-    sha256: "sha256:whsec_38e0...c11e",
+    protocol: "Signed Webhook",
+    securityTitle: "Replay Protected",
+    securityDetail: "Append-only ledger parity",
     latency: "38ms · 490/hr",
     status: "Healthy",
   },
@@ -413,7 +450,7 @@ export const GOVERNANCE_MILESTONES: ReadonlyArray<GovernanceMilestone> = [
 ];
 
 export const GOVERNANCE_CHECKLIST: ReadonlyArray<{ readonly label: string; readonly done: boolean }> = [
-  { label: "Stripe webhook ledger parity verified (0 orphans)", done: true },
+  { label: "Billing ledger parity verified (0 orphaned events)", done: true },
   { label: "Updated Q4 ARR waterfall & cohort matrix attached", done: true },
   { label: "AI strategic burn & hiring probes generated", done: true },
 ];
@@ -430,14 +467,14 @@ export const V2_PRINCIPLES: ReadonlyArray<PrincipleItem> = [
     id: "idempotency",
     title: "Deterministic Idempotency",
     description:
-      "Retried and out-of-order Stripe webhooks are deduplicated by cryptographic event ID so delayed payloads never corrupt historical cohorts.",
-    proof: "SHA-256 verified · Out-of-order safe",
+      "Retried and out-of-order billing events are deduplicated by cryptographic event ID so delayed payloads never corrupt historical cohorts.",
+    proof: "HMAC-SHA256 verified · Out-of-order safe",
   },
   {
     id: "auditability",
     title: "Sub-Second Auditability",
     description:
-      "Replay raw webhook streams on demand during partner or board reviews to verify every dollar on the P&L in under 40ms.",
+      "Replay raw billing streams on demand during partner or board reviews to verify every dollar on the P&L in under 40ms.",
     proof: "< 40ms replay · SOC2 export ready",
   },
 ];

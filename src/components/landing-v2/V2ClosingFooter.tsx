@@ -23,6 +23,18 @@ export function V2ClosingFooter() {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from(".v2-cta-top-beam", {
+          scaleX: 0,
+          transformOrigin: "center center",
+          ease: "none",
+          scrollTrigger: {
+            trigger: wrapperRef.current,
+            start: "top 92%",
+            end: "top 50%",
+            scrub: 0.6,
+          },
+        });
+
         gsap.from(".v2-cta-inner", {
           y: 20,
           autoAlpha: 0,
@@ -30,7 +42,7 @@ export function V2ClosingFooter() {
           ease: "power3.out",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "top 84%",
+            start: "top 82%",
             once: true,
           },
         });
@@ -40,32 +52,39 @@ export function V2ClosingFooter() {
   );
 
   return (
-    <div ref={wrapperRef} className="bg-[#09090B] text-[#FAFAFA]">
-      <section className="py-20 md:py-28">
+    <div ref={wrapperRef} className="relative overflow-x-clip bg-[#09090B] text-[#FAFAFA]">
+      {/* Subtle GSAP-scrubbed top emerald hairline transition into dark closing band */}
+      <div
+        aria-hidden="true"
+        className="v2-cta-top-beam h-px w-full bg-gradient-to-r from-transparent via-[#10B981]/60 to-transparent will-change-transform"
+      />
+
+      <section className="py-18 md:py-24">
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
-          <div className="v2-cta-inner rounded-3xl border border-[#27272A] bg-[#111113] p-8 will-change-transform md:p-14">
-            <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
+          <div className="v2-cta-inner rounded-3xl border border-[#27272A] bg-[#111113] p-8 will-change-transform md:p-12">
+            <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+              <div className="max-w-xl">
                 <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#FAFAFA] md:text-4xl">
-                  Every metric, traced to the webhook.
+                  Every metric, traced to the source.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#A1A1AA] md:text-base">
                   Step into the live Metrica workspace to inspect matrix sales trends, screen
-                  inbound deals, and replay raw Stripe events in real time.
+                  inbound deals, and audit portfolio events in real time.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              {/* Cleanly aligned side-by-side pill CTAs on desktop */}
+              <div className="flex shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#E4E4E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
+                  className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#E4E4E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                 >
                   <span>Launch Live Dashboard</span>
                   <span aria-hidden="true">→</span>
                 </Link>
                 <Link
                   href="/ai-screening"
-                  className="inline-flex h-11 items-center rounded-full border border-[#27272A] bg-transparent px-6 text-sm font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46] hover:bg-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
+                  className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border border-[#27272A] bg-transparent px-6 text-sm font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46] hover:bg-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                 >
                   Explore AI Screening
                 </Link>

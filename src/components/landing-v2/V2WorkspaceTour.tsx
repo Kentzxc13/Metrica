@@ -25,7 +25,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     label: "tour-1",
     title: "Benchmark Matrix",
     description:
-      "Compare MRR, churn risk, customer LTV, and LTV:CAC side-by-side with automated AI tier status pills.",
+      "Compare MRR, churn risk, customer LTV, and LTV:CAC side-by-side with automated AI tier pills.",
     href: "/comparison",
     cta: "Open Comparison",
   },
@@ -34,7 +34,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     label: "tour-2",
     title: "AI Investment Screening",
     description:
-      "Screen inbound deals with verified ARR strips, automated churn threshold warnings, and concise AI diligence memos.",
+      "Screen inbound deals with verified ARR strips, churn threshold alerts, and AI diligence memos.",
     href: "/ai-screening",
     cta: "Open AI Screening",
   },
@@ -43,7 +43,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     label: "tour-3",
     title: "Cap Table Matrix",
     description:
-      "Track every share class, ownership percentage, post-money valuation, unrealized MOIC, and governance right.",
+      "Track share classes, ownership percentages, post-money valuations, and unrealized MOIC.",
     href: "/captable",
     cta: "Open Cap Table",
   },
@@ -52,21 +52,24 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     label: "tour-4",
     title: "Immutable Audit Stream",
     description:
-      "Trace every dollar back to its exact UTC timestamp, Stripe event code, customer workspace, and deterministic status.",
+      "Trace every dollar to its UTC timestamp, event code, customer workspace, and deterministic status.",
     href: "/ledger",
     cta: "Open Event Ledger",
   },
 ];
 
-function WorkspacePanel({ id }: { id: string }) {
-  if (id === "comparison") {
+function WorkspacePanel({ step }: { step: TourStep }) {
+  if (step.id === "comparison") {
     return (
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card">
-        <div className="mb-3.5 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_12px_36px_-14px_rgba(9,9,11,0.1)]">
+        <div className="mb-3.5 flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-gray-900">Benchmark Matrix</h3>
-          <span className="font-mono text-[11px] text-gray-500 tabular-nums">
-            4 Active Portfolio Entities
-          </span>
+          <Link
+            href={step.href}
+            className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+          >
+            {step.cta} →
+          </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[540px] border-collapse text-left text-xs">
@@ -111,17 +114,17 @@ function WorkspacePanel({ id }: { id: string }) {
                   </td>
                   <td className="px-3 py-3">
                     {row.status === "At Risk" ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                         At Risk
                       </span>
                     ) : row.status === "Moderate" ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                         Moderate
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         Outperforming
                       </span>
@@ -136,13 +139,13 @@ function WorkspacePanel({ id }: { id: string }) {
     );
   }
 
-  if (id === "ai-screening") {
+  if (step.id === "ai-screening") {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {SCREENING_DEALS.map((deal) => (
           <div
             key={deal.id}
-            className="flex flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card"
+            className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_12px_36px_-14px_rgba(9,9,11,0.1)]"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
@@ -166,7 +169,6 @@ function WorkspacePanel({ id }: { id: string }) {
                 </span>
               </div>
 
-              {/* Exact 4-column Financial Details Strip from /ai-screening */}
               <div className="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-gray-100 bg-gray-50/70 p-2.5">
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
@@ -178,7 +180,7 @@ function WorkspacePanel({ id }: { id: string }) {
                 </div>
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                    YoY Growth
+                    YoY
                   </span>
                   <span className="mt-0.5 block font-mono text-xs font-bold text-emerald-600 tabular-nums">
                     {deal.yoyGrowth}
@@ -198,7 +200,7 @@ function WorkspacePanel({ id }: { id: string }) {
                 </div>
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
-                    Valuation
+                    Val
                   </span>
                   <span className="mt-0.5 block font-mono text-xs font-bold text-gray-900 tabular-nums">
                     {deal.valuation}
@@ -226,7 +228,6 @@ function WorkspacePanel({ id }: { id: string }) {
                 </div>
               )}
 
-              {/* Exact AI Screening Memo Box from /ai-screening */}
               <div className="mt-3.5 rounded-xl border border-gray-100 bg-gray-50 p-3">
                 <div className="mb-1.5 flex items-center gap-1.5">
                   <svg
@@ -261,16 +262,19 @@ function WorkspacePanel({ id }: { id: string }) {
     );
   }
 
-  if (id === "captable") {
+  if (step.id === "captable") {
     return (
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card">
-        <div className="mb-3.5 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_12px_36px_-14px_rgba(9,9,11,0.1)]">
+        <div className="mb-3.5 flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
             Venture Equity Allocation &amp; Cap Table Matrix
           </h3>
-          <span className="font-mono text-[11px] font-semibold text-emerald-700 tabular-nums">
-            1.47x Blended MOIC
-          </span>
+          <Link
+            href={step.href}
+            className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+          >
+            {step.cta} →
+          </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-xs">
@@ -292,7 +296,7 @@ function WorkspacePanel({ id }: { id: string }) {
                     <div className="text-[11px] text-gray-500">{row.sector}</div>
                   </td>
                   <td className="px-3 py-3">
-                    <span className="rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-[11px] text-gray-700">
+                    <span className="inline-block whitespace-nowrap rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-[11px] text-gray-700">
                       {row.stageClass}
                     </span>
                   </td>
@@ -306,7 +310,7 @@ function WorkspacePanel({ id }: { id: string }) {
                     {row.postMoneyVal}
                   </td>
                   <td className="px-3 py-3 text-center">
-                    <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 tabular-nums">
+                    <span className="inline-flex whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 tabular-nums">
                       {row.moic}
                     </span>
                   </td>
@@ -320,15 +324,17 @@ function WorkspacePanel({ id }: { id: string }) {
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card">
-      <div className="mb-3.5 flex items-center justify-between">
+    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-[0_12px_36px_-14px_rgba(9,9,11,0.1)]">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
           Immutable Financial Audit Stream
         </h3>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-          IDEMPOTENT REPLAY
-        </span>
+        <Link
+          href={step.href}
+          className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+        >
+          {step.cta} →
+        </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[540px] border-collapse text-left text-xs">
@@ -363,7 +369,7 @@ function WorkspacePanel({ id }: { id: string }) {
                   {row.mrrMovement}
                 </td>
                 <td className="px-3 py-3">
-                  <span className="inline-flex rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-gray-700">
+                  <span className="inline-flex whitespace-nowrap rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-gray-700">
                     {row.status}
                   </span>
                 </td>
@@ -395,7 +401,7 @@ export function V2WorkspaceTour() {
         const panels = TOUR_STEPS.map((_, i) => `.v2-tour-panel-${i}`);
         gsap.set(panels[0], { autoAlpha: 1, y: 0 });
         gsap.set(panels.slice(1), { autoAlpha: 0, y: 18 });
-        gsap.set(".v2-tour-progress", { scaleX: 0, transformOrigin: "left center" });
+        gsap.set(".v2-tour-rail-fill", { scaleY: 0.25, transformOrigin: "top center" });
 
         const tl = gsap.timeline({
           scrollTrigger: {
@@ -403,7 +409,7 @@ export function V2WorkspaceTour() {
             trigger: triggerEl,
             pin: true,
             start: "top top",
-            end: "+=260%",
+            end: "+=250%",
             scrub: 0.6,
             anticipatePin: 1,
             onUpdate: (self) => {
@@ -425,7 +431,7 @@ export function V2WorkspaceTour() {
           .to(panels[3], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 3.15)
           .addLabel("tour-4", 3.45)
           .to({}, { duration: 0.55 }, 3.45)
-          .to(".v2-tour-progress", { scaleX: 1, ease: "none", duration: 4.0 }, 0);
+          .to(".v2-tour-rail-fill", { scaleY: 1, ease: "none", duration: 4.0 }, 0);
 
         return () => {
           setIsPinnedActive(false);
@@ -451,71 +457,60 @@ export function V2WorkspaceTour() {
     setActiveIndex(index);
   });
 
-  const activeStep = TOUR_STEPS[activeIndex] ?? TOUR_STEPS[0];
-
   return (
     <section
       id="workspaces"
       ref={sectionRef}
-      className="scroll-mt-16 border-t border-[#E4E4E7]/80 bg-white"
+      className="scroll-mt-16 bg-white"
     >
-      {/* Desktop Pinned Light Editorial Tour */}
+      {/* Desktop Pinned Light Editorial Tour (no card-in-card, integrated vertical rail) */}
       <div
         ref={pinRef}
-        className="hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-20 lg:pb-12"
+        className="hidden lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-16 lg:pb-12"
       >
         <div className="mx-auto w-full max-w-7xl px-8">
-          <div className="flex items-end justify-between border-b border-[#E4E4E7] pb-6">
-            <div>
-              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#09090B]">
-                Four institutional workspaces. One verified ledger.
-              </h2>
-              <p className="mt-2 text-sm text-[#52525B]">
-                Every table below uses the exact schema and risk tiers inside your Metrica dashboard.
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="h-[2px] w-32 bg-[#E4E4E7]">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#09090B]">
+              Four institutional workspaces. One verified ledger.
+            </h2>
+            <p className="mt-2 text-sm text-[#52525B]">
+              Every table uses the exact schema and risk tiers inside your Metrica dashboard.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-12 items-center gap-8">
+            {/* Left Column: Tabs with Integrated Vertical Scrub Progress Rail */}
+            <div className="relative col-span-4 pl-5">
+              <div
+                aria-hidden="true"
+                className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[#E4E4E7]"
+              >
                 <div
-                  className="v2-tour-progress h-full bg-[#059669] will-change-transform"
+                  className="v2-tour-rail-fill h-full w-full rounded-full bg-[#059669] will-change-transform"
                   style={
                     isPinnedActive
                       ? undefined
                       : {
-                          transform: `scaleX(${(activeIndex + 1) / TOUR_STEPS.length})`,
-                          transformOrigin: "left center",
+                          transform: `scaleY(${(activeIndex + 1) / TOUR_STEPS.length})`,
+                          transformOrigin: "top center",
                         }
                   }
                 />
               </div>
-              <Link
-                href={activeStep.href}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#09090B] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-              >
-                <span>{activeStep.cta}</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </div>
 
-          <div className="mt-8 grid grid-cols-12 items-start gap-8">
-            {/* Left Rail: Clean Tab Navigation */}
-            <div className="col-span-4 space-y-2">
-              {TOUR_STEPS.map((step, index) => {
-                const isActive = index === activeIndex;
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => handleSelectStep(step, index)}
-                    aria-current={isActive ? "step" : undefined}
-                    className={`w-full cursor-pointer rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
-                      isActive
-                        ? "border-[#E4E4E7] bg-[#FAFAFA] shadow-card"
-                        : "border-transparent bg-transparent hover:bg-[#FAFAFA]/70"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                {TOUR_STEPS.map((step, index) => {
+                  const isActive = index === activeIndex;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => handleSelectStep(step, index)}
+                      aria-current={isActive ? "step" : undefined}
+                      className={`w-full cursor-pointer rounded-xl px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
+                        isActive ? "bg-[#F5F6F8]" : "bg-transparent hover:bg-[#FAFAFA]"
+                      }`}
+                    >
                       <h3
                         className={`text-sm font-semibold tracking-[-0.015em] ${
                           isActive ? "text-[#09090B]" : "text-[#52525B]"
@@ -523,28 +518,22 @@ export function V2WorkspaceTour() {
                       >
                         {step.title}
                       </h3>
-                      <span
-                        className={`h-2 w-2 rounded-full transition-colors ${
-                          isActive ? "bg-[#059669]" : "bg-[#E4E4E7]"
+                      <p
+                        className={`mt-1 text-xs leading-relaxed ${
+                          isActive ? "text-[#52525B]" : "text-[#71717A]"
                         }`}
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <p
-                      className={`mt-1.5 text-xs leading-relaxed ${
-                        isActive ? "text-[#52525B]" : "text-[#71717A]"
-                      }`}
-                    >
-                      {step.description}
-                    </p>
-                  </button>
-                );
-              })}
+                      >
+                        {step.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Right Recessed Deck (#f3f4f7 dashboard surface) with CSS Grid Auto-Size */}
-            <div className="col-span-8 rounded-3xl border border-[#E4E4E7] bg-[#f3f4f7] p-5">
-              <div className="grid">
+            {/* Right Column: Standalone Single-Layer Workspace Surface (Zero Card-in-Card) */}
+            <div className="col-span-8">
+              <div className="grid items-center">
                 {TOUR_STEPS.map((step, index) => {
                   const isVisibleFallback = !isPinnedActive && index === activeIndex;
                   return (
@@ -558,7 +547,7 @@ export function V2WorkspaceTour() {
                             : "pointer-events-none invisible opacity-0"
                       }`}
                     >
-                      <WorkspacePanel id={step.id} />
+                      <WorkspacePanel step={step} />
                     </div>
                   );
                 })}
@@ -576,19 +565,9 @@ export function V2WorkspaceTour() {
         <div className="mt-8 space-y-8">
           {TOUR_STEPS.map((step) => (
             <div key={step.id} className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[#09090B]">{step.title}</h3>
-                <Link
-                  href={step.href}
-                  className="text-xs font-medium text-[#059669] hover:underline"
-                >
-                  {step.cta} →
-                </Link>
-              </div>
+              <h3 className="text-base font-semibold text-[#09090B]">{step.title}</h3>
               <p className="text-xs leading-relaxed text-[#52525B]">{step.description}</p>
-              <div className="rounded-2xl border border-[#E4E4E7] bg-[#f3f4f7] p-3">
-                <WorkspacePanel id={step.id} />
-              </div>
+              <WorkspacePanel step={step} />
             </div>
           ))}
         </div>
