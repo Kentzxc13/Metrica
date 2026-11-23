@@ -1,4 +1,5 @@
 export type CockpitTimeframe = "Weekly" | "Monthly" | "Yearly";
+export type BreakdownPeriod = "30D" | "90D" | "YTD";
 
 export interface CockpitKpiCard {
   readonly id: string;
@@ -11,8 +12,13 @@ export interface CockpitKpiCard {
 }
 
 export interface CockpitMatrixCol {
+  readonly colIndex: number;
   readonly activeCells: number;
   readonly newCells: number;
+  readonly totalUsersFormatted: string;
+  readonly revenueFormatted: string;
+  readonly newUserFormatted: string;
+  readonly existingUserFormatted: string;
 }
 
 export interface CockpitNeedleBar {
@@ -20,6 +26,8 @@ export interface CockpitNeedleBar {
   readonly date: string;
   readonly basePx: number;
   readonly expansionPx: number;
+  readonly base: string;
+  readonly expansion: string;
   readonly total: string;
 }
 
@@ -160,8 +168,26 @@ const YEARLY_RAW: ReadonlyArray<[number, number]> = [
   [9,2],[10,2],[10,2],[11,1],[10,2],[11,2],[11,2],[12,1],[11,2],[12,2],[12,2],[13,1],
 ];
 
-const toMatrixCols = (raw: ReadonlyArray<[number, number]>): ReadonlyArray<CockpitMatrixCol> =>
-  raw.map(([activeCells, newCells]) => ({ activeCells, newCells }));
+const toMatrixCols = (
+  raw: ReadonlyArray<[number, number]>,
+  revMultiplier: number,
+  userMultiplier: number
+): ReadonlyArray<CockpitMatrixCol> =>
+  raw.map(([activeCells, newCells], colIndex) => {
+    const existingUsers = Math.round(activeCells * userMultiplier);
+    const newUsers = Math.round(newCells * userMultiplier);
+    const totalUsers = existingUsers + newUsers;
+    const rev = Math.round((activeCells * 1.15 + newCells * 0.95) * revMultiplier);
+    return {
+      colIndex,
+      activeCells,
+      newCells,
+      totalUsersFormatted: totalUsers.toLocaleString(),
+      revenueFormatted: `$${rev.toLocaleString()}`,
+      newUserFormatted: `${newUsers.toLocaleString()} Users`,
+      existingUserFormatted: `${existingUsers.toLocaleString()} Users`,
+    };
+  });
 
 export const COCKPIT_MATRIX_SERIES: Record<
   CockpitTimeframe,
@@ -178,37 +204,98 @@ export const COCKPIT_MATRIX_SERIES: Record<
     existingTotal: "$34,120",
     newTotal: "$12,720",
     monthLabels: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
-    cols: toMatrixCols(WEEKLY_RAW),
+    cols: toMatrixCols(WEEKLY_RAW, 165, 18),
   },
   Monthly: {
     headline: "$184,920",
     existingTotal: "$136,400",
     newTotal: "$48,520",
     monthLabels: ["SEP", "OCT", "NOV", "DEC", "JAN", "FEB", "MAR"],
-    cols: toMatrixCols(MONTHLY_RAW),
+    cols: toMatrixCols(MONTHLY_RAW, 540, 42),
   },
   Yearly: {
     headline: "$2,219,040",
     existingTotal: "$1,688,400",
     newTotal: "$530,640",
     monthLabels: ["Q1", "Q2", "Q3", "Q4", "Q1", "Q2", "Q3"],
-    cols: toMatrixCols(YEARLY_RAW),
+    cols: toMatrixCols(YEARLY_RAW, 6420, 145),
   },
 };
 
 export const COCKPIT_NEEDLE_BARS: ReadonlyArray<CockpitNeedleBar> = [
-  { id: "n1", date: "03 JAN", basePx: 64, expansionPx: 26, total: "$14.2k" },
-  { id: "n2", date: "06 JAN", basePx: 76, expansionPx: 32, total: "$16.8k" },
-  { id: "n3", date: "09 JAN", basePx: 70, expansionPx: 28, total: "$15.4k" },
-  { id: "n4", date: "12 JAN", basePx: 92, expansionPx: 38, total: "$19.6k" },
-  { id: "n5", date: "15 JAN", basePx: 100, expansionPx: 42, total: "$21.4k" },
-  { id: "n6", date: "18 JAN", basePx: 118, expansionPx: 48, total: "$24.8k" },
-  { id: "n7", date: "21 JAN", basePx: 94, expansionPx: 38, total: "$20.1k" },
-  { id: "n8", date: "24 JAN", basePx: 108, expansionPx: 44, total: "$22.9k" },
-  { id: "n9", date: "26 JAN", basePx: 86, expansionPx: 36, total: "$18.7k" },
-  { id: "n10", date: "28 JAN", basePx: 124, expansionPx: 50, total: "$26.1k" },
-  { id: "n11", date: "30 JAN", basePx: 132, expansionPx: 54, total: "$28.4k" },
+  { id: "n1", date: "03 JAN", basePx: 64, expansionPx: 26, base: "$9.4k", expansion: "$4.8k", total: "$14.2k" },
+  { id: "n2", date: "06 JAN", basePx: 76, expansionPx: 32, base: "$11.1k", expansion: "$5.7k", total: "$16.8k" },
+  { id: "n3", date: "09 JAN", basePx: 70, expansionPx: 28, base: "$10.2k", expansion: "$5.2k", total: "$15.4k" },
+  { id: "n4", date: "12 JAN", basePx: 92, expansionPx: 38, base: "$12.8k", expansion: "$6.8k", total: "$19.6k" },
+  { id: "n5", date: "15 JAN", basePx: 100, expansionPx: 42, base: "$13.9k", expansion: "$7.5k", total: "$21.4k" },
+  { id: "n6", date: "18 JAN", basePx: 118, expansionPx: 48, base: "$16.2k", expansion: "$8.6k", total: "$24.8k" },
+  { id: "n7", date: "21 JAN", basePx: 94, expansionPx: 38, base: "$13.1k", expansion: "$7.0k", total: "$20.1k" },
+  { id: "n8", date: "24 JAN", basePx: 108, expansionPx: 44, base: "$14.9k", expansion: "$8.0k", total: "$22.9k" },
+  { id: "n9", date: "26 JAN", basePx: 86, expansionPx: 36, base: "$12.2k", expansion: "$6.5k", total: "$18.7k" },
+  { id: "n10", date: "28 JAN", basePx: 124, expansionPx: 50, base: "$17.0k", expansion: "$9.1k", total: "$26.1k" },
+  { id: "n11", date: "30 JAN", basePx: 132, expansionPx: 54, base: "$18.5k", expansion: "$9.9k", total: "$28.4k" },
 ];
+
+export const COCKPIT_BREAKDOWN_SERIES: Record<
+  BreakdownPeriod,
+  {
+    readonly total: string;
+    readonly baseShare: string;
+    readonly expansionShare: string;
+    readonly startDate: string;
+    readonly endDate: string;
+    readonly bars: ReadonlyArray<CockpitNeedleBar>;
+  }
+> = {
+  "30D": {
+    total: "$228.4k",
+    baseShare: "65%",
+    expansionShare: "35%",
+    startDate: "1 JAN",
+    endDate: "30 JAN 2025",
+    bars: COCKPIT_NEEDLE_BARS,
+  },
+  "90D": {
+    total: "$642.8k",
+    baseShare: "62%",
+    expansionShare: "38%",
+    startDate: "1 NOV",
+    endDate: "30 JAN 2025",
+    bars: [
+      { id: "q1", date: "08 NOV", basePx: 56, expansionPx: 30, base: "$32.4k", expansion: "$17.6k", total: "$50.0k" },
+      { id: "q2", date: "16 NOV", basePx: 68, expansionPx: 34, base: "$35.8k", expansion: "$20.2k", total: "$56.0k" },
+      { id: "q3", date: "24 NOV", basePx: 74, expansionPx: 38, base: "$37.2k", expansion: "$21.8k", total: "$59.0k" },
+      { id: "q4", date: "02 DEC", basePx: 82, expansionPx: 42, base: "$39.5k", expansion: "$23.4k", total: "$62.9k" },
+      { id: "q5", date: "10 DEC", basePx: 90, expansionPx: 44, base: "$41.2k", expansion: "$25.0k", total: "$66.2k" },
+      { id: "q6", date: "18 DEC", basePx: 104, expansionPx: 52, base: "$45.0k", expansion: "$27.8k", total: "$72.8k" },
+      { id: "q7", date: "26 DEC", basePx: 86, expansionPx: 40, base: "$38.9k", expansion: "$22.1k", total: "$61.0k" },
+      { id: "q8", date: "04 JAN", basePx: 98, expansionPx: 48, base: "$43.1k", expansion: "$26.4k", total: "$69.5k" },
+      { id: "q9", date: "12 JAN", basePx: 110, expansionPx: 52, base: "$46.4k", expansion: "$28.9k", total: "$75.3k" },
+      { id: "q10", date: "20 JAN", basePx: 116, expansionPx: 56, base: "$48.2k", expansion: "$30.4k", total: "$78.6k" },
+      { id: "q11", date: "30 JAN", basePx: 126, expansionPx: 58, base: "$51.4k", expansion: "$32.1k", total: "$83.5k" },
+    ],
+  },
+  YTD: {
+    total: "$2.22M",
+    baseShare: "60%",
+    expansionShare: "40%",
+    startDate: "Q1 2024",
+    endDate: "Q1 2025",
+    bars: [
+      { id: "y1", date: "FEB 24", basePx: 48, expansionPx: 24, base: "$92k", expansion: "$54k", total: "$146k" },
+      { id: "y2", date: "MAR 24", basePx: 58, expansionPx: 28, base: "$104k", expansion: "$62k", total: "$166k" },
+      { id: "y3", date: "APR 24", basePx: 66, expansionPx: 32, base: "$112k", expansion: "$68k", total: "$180k" },
+      { id: "y4", date: "MAY 24", basePx: 76, expansionPx: 38, base: "$121k", expansion: "$76k", total: "$197k" },
+      { id: "y5", date: "JUN 24", basePx: 82, expansionPx: 42, base: "$128k", expansion: "$84k", total: "$212k" },
+      { id: "y6", date: "JUL 24", basePx: 92, expansionPx: 48, base: "$139k", expansion: "$92k", total: "$231k" },
+      { id: "y7", date: "AUG 24", basePx: 98, expansionPx: 50, base: "$146k", expansion: "$98k", total: "$244k" },
+      { id: "y8", date: "SEP 24", basePx: 108, expansionPx: 54, base: "$158k", expansion: "$106k", total: "$264k" },
+      { id: "y9", date: "OCT 24", basePx: 114, expansionPx: 58, base: "$166k", expansion: "$114k", total: "$280k" },
+      { id: "y10", date: "DEC 24", basePx: 122, expansionPx: 62, base: "$178k", expansion: "$122k", total: "$300k" },
+      { id: "y11", date: "JAN 25", basePx: 130, expansionPx: 66, base: "$189k", expansion: "$131k", total: "$320k" },
+    ],
+  },
+};
 
 export const TELEMETRY_RIBBON_ITEMS: ReadonlyArray<string> = [
   "Event-Driven Ingestion",

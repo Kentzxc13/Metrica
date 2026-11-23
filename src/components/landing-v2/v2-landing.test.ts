@@ -39,14 +39,20 @@ test('v2Data mirrors authentic Metrica dashboard schemas without exposing intern
   assert.ok(!src.includes('whsec_'), 'public landing data must not expose webhook signing secret prefixes');
 });
 
-test('V2CockpitShowcase centers heading cleanly and renders dense 36-col Matrix Cell-Block + grounded Needle Chart', () => {
+test('V2CockpitShowcase centers heading cleanly and renders dense 36-col Matrix Cell-Block + grounded Needle Chart with rolling digits and tooltips', () => {
   const src = fs.readFileSync(path.join(v2Dir, 'V2CockpitShowcase.tsx'), 'utf8');
   assert.ok(src.includes('Sales Trend') && src.includes('Revenue Breakdown'));
   assert.ok(src.includes('repeat(36, minmax(0, 1fr))'), 'must use dense 36-col micro-cell matrix matching /dashboard');
   assert.ok(!src.includes('Open Live Workspace'), 'redundant floating cockpit header button must be removed');
+  assert.ok(src.includes('RollingNumber'), 'must use GSAP RollingNumber odometer digits');
+  assert.ok(src.includes('Total Users') && src.includes('Existing User') && src.includes('New User'), 'matrix hover tooltip must match /dashboard');
+  assert.ok(src.includes('hoveredNeedle') && src.includes('Telemetry') && src.includes('Base MRR'), 'revenue breakdown needle hover tooltip must match /dashboard');
   assert.ok(src.includes('useGSAP(') && src.includes('scope:') && src.includes('contextSafe'));
   assert.ok(src.includes('gsap.matchMedia()'));
   assert.ok(!src.includes('DashboardContext') && !src.includes('DashboardShell'));
+
+  const rolling = fs.readFileSync(path.join(v2Dir, 'RollingNumber.tsx'), 'utf8');
+  assert.ok(rolling.includes('yPercent') && rolling.includes('gsap.matchMedia()'));
 });
 
 test('V2WorkspaceTour renders standalone single-layer dashboard cards with integrated vertical rail and authentic headers', () => {
