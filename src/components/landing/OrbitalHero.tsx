@@ -437,7 +437,7 @@ export function OrbitalHero() {
       </header>
 
       {/* Centered Hero Editorial Core + Distilled 3-Card Cascade */}
-      <main className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pt-7 pb-5 text-center md:pt-9">
+      <section className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pt-7 pb-5 text-center md:pt-9">
         {/* Soft Center Radial Veil protecting both headline and card stack */}
         <div
           aria-hidden="true"
@@ -574,10 +574,10 @@ export function OrbitalHero() {
             ))}
           </div>
         </div>
-      </main>
+      </section>
 
       {/* Bottom Official Monochrome Wordmark Trust Bar */}
-      <footer className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
+      <div className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
         <p className="text-xs font-medium text-[#52525B]">
           Built for modern venture firms &amp; high-growth finance teams
         </p>
@@ -593,7 +593,7 @@ export function OrbitalHero() {
             />
           ))}
         </div>
-      </footer>
+      </div>
     </div>
   );
 }

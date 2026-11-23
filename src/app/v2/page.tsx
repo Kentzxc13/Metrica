@@ -1,18 +1,30 @@
 import type { Metadata } from "next";
 import { OrbitalHero } from "@/components/landing/OrbitalHero";
 import { VariantSwitcher } from "@/components/landing/VariantSwitcher";
+import { V2CockpitShowcase } from "@/components/landing-v2/V2CockpitShowcase";
+import { V2WorkspaceTour } from "@/components/landing-v2/V2WorkspaceTour";
+import { V2PipelinesGovernance } from "@/components/landing-v2/V2PipelinesGovernance";
+import { V2PrinciplesStrip } from "@/components/landing-v2/V2PrinciplesStrip";
+import { V2ClosingFooter } from "@/components/landing-v2/V2ClosingFooter";
 
 export const metadata: Metadata = {
-  title: "Metrica — Portfolio Intelligence (V2 Orbital Hero)",
+  title: "Metrica — Portfolio Intelligence That Stays in Sync",
   description:
-    "Reference-inspired orbital hero variant for Metrica featuring live Matrix Cell-Block telemetry and GSAP choreography.",
+    "Event-driven SaaS telemetry, matrix sales trends, AI deal screening, cap table allocation, and immutable webhook governance.",
 };
 
 export default function LandingV2Page() {
   return (
-    <>
+    <div className="min-h-screen bg-white text-[#09090B]">
       <OrbitalHero />
+      <main>
+        <V2CockpitShowcase />
+        <V2WorkspaceTour />
+        <V2PipelinesGovernance />
+        <V2PrinciplesStrip />
+      </main>
+      <V2ClosingFooter />
       <VariantSwitcher active="v2" />
-    </>
+    </div>
   );
 }
