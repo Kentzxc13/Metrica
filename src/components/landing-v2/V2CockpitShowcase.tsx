@@ -172,7 +172,7 @@ export function V2CockpitShowcase() {
 
           {/* Row 1: Exact 4 Dashboard KPI Cards with Odometer Rolling Digits */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {COCKPIT_KPI_CARDS.map((card) => (
+            {COCKPIT_KPI_CARDS.map((card, cardIdx) => (
               <div
                 key={card.id}
                 className="v2-kpi-card flex flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-4 shadow-card will-change-transform"
@@ -186,6 +186,7 @@ export function V2CockpitShowcase() {
                       <RollingNumber
                         value={card.value}
                         animateOnScroll
+                        scrollDelay={0.28 + cardIdx * 0.07}
                         className="font-mono text-2xl font-bold tracking-tight text-gray-900"
                       />
                       {card.unit && (
@@ -199,13 +200,12 @@ export function V2CockpitShowcase() {
                       <span
                         key={i}
                         style={{ height: `${h}px` }}
-                        className={`w-1 rounded-full ${
-                          i === card.peakIndex
-                            ? "bg-gray-900"
-                            : i === card.peakIndex - 1
-                              ? "bg-gray-400"
-                              : "bg-gray-200"
-                        }`}
+                        className={`w-1 rounded-full ${i === card.peakIndex
+                          ? "bg-gray-900"
+                          : i === card.peakIndex - 1
+                            ? "bg-gray-400"
+                            : "bg-gray-200"
+                          }`}
                       />
                     ))}
                   </div>
@@ -249,6 +249,7 @@ export function V2CockpitShowcase() {
                       <RollingNumber
                         value={activeSeries.headline}
                         animateOnScroll
+                        scrollDelay={0.35}
                         className="font-mono text-2xl font-bold tracking-tight text-gray-900"
                       />
                     </div>
@@ -266,11 +267,10 @@ export function V2CockpitShowcase() {
                         role="tab"
                         aria-selected={timeframe === t}
                         onClick={() => handleSelectTimeframe(t)}
-                        className={`cursor-pointer rounded-lg px-2.5 py-1 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#09090B] ${
-                          timeframe === t
-                            ? "bg-white font-semibold text-black shadow-xs"
-                            : "text-gray-500 hover:text-gray-900"
-                        }`}
+                        className={`cursor-pointer rounded-lg px-2.5 py-1 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#09090B] ${timeframe === t
+                          ? "bg-white font-semibold text-black shadow-xs"
+                          : "text-gray-500 hover:text-gray-900"
+                          }`}
                       >
                         {t}
                       </button>
@@ -354,13 +354,12 @@ export function V2CockpitShowcase() {
                         {/* Exact /dashboard Floating Tooltip Callout */}
                         {isHovered && (
                           <div
-                            className={`pointer-events-none absolute bottom-full z-30 mb-3.5 w-max min-w-[185px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3.5 text-left shadow-floating backdrop-blur-md transition-all ${
-                              col.colIndex <= 6
-                                ? "left-0"
-                                : col.colIndex >= 29
-                                  ? "right-0"
-                                  : "left-1/2 -translate-x-1/2"
-                            }`}
+                            className={`pointer-events-none absolute bottom-full z-30 mb-3.5 w-max min-w-[185px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3.5 text-left shadow-floating backdrop-blur-md transition-all ${col.colIndex <= 6
+                              ? "left-0"
+                              : col.colIndex >= 29
+                                ? "right-0"
+                                : "left-1/2 -translate-x-1/2"
+                              }`}
                           >
                             <div className="mb-2.5 flex items-baseline justify-between gap-3 border-b border-gray-100 pb-2">
                               <div>
@@ -419,15 +418,14 @@ export function V2CockpitShowcase() {
                               >
                                 {isFilled && (
                                   <div
-                                    className={`v2-matrix-filled h-full w-full rounded-[1.5px] transition-colors will-change-transform ${
-                                      isActive
-                                        ? isHovered
-                                          ? "bg-zinc-800"
-                                          : "bg-black"
-                                        : isHovered
-                                          ? "bg-[#94a3b8]"
-                                          : "bg-[#cbd5e1]"
-                                    }`}
+                                    className={`v2-matrix-filled h-full w-full rounded-[1.5px] transition-colors will-change-transform ${isActive
+                                      ? isHovered
+                                        ? "bg-zinc-800"
+                                        : "bg-black"
+                                      : isHovered
+                                        ? "bg-[#94a3b8]"
+                                        : "bg-[#cbd5e1]"
+                                      }`}
                                   />
                                 )}
                               </div>
@@ -448,11 +446,10 @@ export function V2CockpitShowcase() {
                     return (
                       <span
                         key={`${lbl}-${idx}`}
-                        className={`flex-1 text-center font-mono text-[10px] uppercase tracking-wider transition-all select-none ${
-                          isMonthActive
-                            ? "font-bold text-gray-900 underline decoration-2 underline-offset-4"
-                            : "font-semibold text-gray-400"
-                        }`}
+                        className={`flex-1 text-center font-mono text-[10px] uppercase tracking-wider transition-all select-none ${isMonthActive
+                          ? "font-bold text-gray-900 underline decoration-2 underline-offset-4"
+                          : "font-semibold text-gray-400"
+                          }`}
                       >
                         {lbl}
                       </span>
@@ -481,11 +478,10 @@ export function V2CockpitShowcase() {
                         role="tab"
                         aria-selected={breakdownPeriod === p}
                         onClick={() => handleSelectBreakdown(p)}
-                        className={`cursor-pointer rounded-md px-2 py-0.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#09090B] ${
-                          breakdownPeriod === p
-                            ? "bg-white font-semibold text-black shadow-xs"
-                            : "text-gray-500 hover:text-gray-900"
-                        }`}
+                        className={`cursor-pointer rounded-md px-2 py-0.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#09090B] ${breakdownPeriod === p
+                          ? "bg-white font-semibold text-black shadow-xs"
+                          : "text-gray-500 hover:text-gray-900"
+                          }`}
                       >
                         {p}
                       </button>
@@ -497,6 +493,7 @@ export function V2CockpitShowcase() {
                   <RollingNumber
                     value={activeBreakdown.total}
                     animateOnScroll
+                    scrollDelay={0.42}
                     className="font-mono text-2xl font-bold tracking-tight text-gray-900"
                   />
                 </div>
@@ -557,13 +554,12 @@ export function V2CockpitShowcase() {
                           <div className="relative flex flex-col items-center gap-1">
                             {isHovered && (
                               <div
-                                className={`pointer-events-none absolute bottom-full z-30 mb-3 min-w-[138px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3 text-left shadow-floating backdrop-blur-md transition-all duration-150 ${
-                                  idx <= 2
-                                    ? "left-0 -translate-x-1"
-                                    : idx >= 8
-                                      ? "right-0 translate-x-1"
-                                      : "left-1/2 -translate-x-1/2"
-                                }`}
+                                className={`pointer-events-none absolute bottom-full z-30 mb-3 min-w-[138px] select-none rounded-2xl border border-gray-200/90 bg-white/95 p-3 text-left shadow-floating backdrop-blur-md transition-all duration-150 ${idx <= 2
+                                  ? "left-0 -translate-x-1"
+                                  : idx >= 8
+                                    ? "right-0 translate-x-1"
+                                    : "left-1/2 -translate-x-1/2"
+                                  }`}
                               >
                                 <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-gray-100 pb-1.5">
                                   <span className="font-mono text-[11px] font-bold tracking-tight text-gray-900">
@@ -603,16 +599,14 @@ export function V2CockpitShowcase() {
                             {/* Top Segment: Slate Expansion matching /dashboard hover */}
                             <div
                               style={{ height: `${bar.expansionPx}px` }}
-                              className={`v2-needle-seg w-1.5 rounded-t-sm transition-colors will-change-transform ${
-                                isHovered ? "bg-gray-400" : "bg-[#cbd5e1]"
-                              }`}
+                              className={`v2-needle-seg w-1.5 rounded-t-sm transition-colors will-change-transform ${isHovered ? "bg-gray-400" : "bg-[#cbd5e1]"
+                                }`}
                             />
                             {/* Bottom Segment: Black Base MRR matching /dashboard hover */}
                             <div
                               style={{ height: `${bar.basePx}px` }}
-                              className={`v2-needle-seg w-1.5 rounded-b-sm transition-colors will-change-transform ${
-                                isHovered ? "bg-zinc-800" : "bg-black"
-                              }`}
+                              className={`v2-needle-seg w-1.5 rounded-b-sm transition-colors will-change-transform ${isHovered ? "bg-zinc-800" : "bg-black"
+                                }`}
                             />
                           </div>
                         </div>
