@@ -402,7 +402,6 @@ export function V2WorkspaceTour() {
         const panels = TOUR_STEPS.map((_, i) => `.v2-tour-panel-${i}`);
         gsap.set(panels[0], { autoAlpha: 1, y: 0 });
         gsap.set(panels.slice(1), { autoAlpha: 0, y: 18 });
-        gsap.set(".v2-tour-rail-fill", { scaleY: 0.25, transformOrigin: "top center" });
 
         // Native CSS sticky handles locking with zero browser-thread snap/jump;
         // GSAP ScrollTrigger scrubs the 4 workspace panels across the sticky runway.
@@ -423,6 +422,12 @@ export function V2WorkspaceTour() {
         });
 
         tl.addLabel("tour-1", 0)
+          .fromTo(
+            ".v2-tour-rail-fill",
+            { scaleY: 0.25, transformOrigin: "top center" },
+            { scaleY: 1, ease: "none", duration: 4.0 },
+            0
+          )
           .to(panels[0], { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.inOut" }, 0.8)
           .to(panels[1], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 0.85)
           .addLabel("tour-2", 1.15)
@@ -432,8 +437,7 @@ export function V2WorkspaceTour() {
           .to(panels[2], { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.inOut" }, 3.1)
           .to(panels[3], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 3.15)
           .addLabel("tour-4", 3.45)
-          .to({}, { duration: 0.55 }, 3.45)
-          .to(".v2-tour-rail-fill", { scaleY: 1, ease: "none", duration: 4.0 }, 0);
+          .to({}, { duration: 0.55 }, 3.45);
 
         if (typeof document !== "undefined" && document.fonts?.ready) {
           document.fonts.ready.then(() => {
@@ -452,6 +456,18 @@ export function V2WorkspaceTour() {
       });
     },
     { scope: sectionRef }
+  );
+
+  useGSAP(
+    () => {
+      if (!isScrubActive) {
+        gsap.set(".v2-tour-rail-fill", {
+          scaleY: (activeIndex + 1) / TOUR_STEPS.length,
+          transformOrigin: "top center",
+        });
+      }
+    },
+    { scope: sectionRef, dependencies: [activeIndex, isScrubActive] }
   );
 
   const handleSelectStep = contextSafe((step: TourStep, index: number) => {
@@ -495,17 +511,7 @@ export function V2WorkspaceTour() {
                   aria-hidden="true"
                   className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[#E4E4E7]"
                 >
-                  <div
-                    className="v2-tour-rail-fill h-full w-full rounded-full bg-[#059669] will-change-transform"
-                    style={
-                      isScrubActive
-                        ? undefined
-                        : {
-                            transform: `scaleY(${(activeIndex + 1) / TOUR_STEPS.length})`,
-                            transformOrigin: "top center",
-                          }
-                    }
-                  />
+                  <div className="v2-tour-rail-fill h-full w-full origin-top rounded-full bg-[#059669] will-change-transform" />
                 </div>
 
                 <div className="space-y-2">
