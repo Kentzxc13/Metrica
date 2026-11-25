@@ -383,10 +383,12 @@ function WorkspacePanel({ step }: { step: TourStep }) {
 export function V2WorkspaceTour() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const prevIndexRef = useRef<number>(0);
+  const isProgrammaticScrollRef = useRef<boolean>(false);
+  const scrollLockTimerRef = useRef<number | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [isScrubActive, setIsScrubActive] = useState<boolean>(false);
 
-  const { contextSafe } = useGSAP(
+  useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
@@ -395,47 +397,24 @@ export function V2WorkspaceTour() {
         if (!triggerEl) return;
 
         let cancelled = false;
-        setIsScrubActive(true);
 
-        const panels = TOUR_STEPS.map((_, i) => `.v2-tour-panel-${i}`);
-        gsap.set(panels[0], { autoAlpha: 1, y: 0 });
-        gsap.set(panels.slice(1), { autoAlpha: 0, y: 18 });
-
-        // Native CSS sticky handles locking with zero browser-thread snap/jump;
-        // GSAP ScrollTrigger scrubs the 4 workspace panels across the sticky runway.
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            id: "v2-workspace-tour",
-            trigger: triggerEl,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.6,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const p = self.progress;
-              const nextIdx = p < 0.24 ? 0 : p < 0.53 ? 1 : p < 0.81 ? 2 : 3;
-              setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
-            },
+        // Native CSS sticky handles locking with zero browser-thread jump;
+        // ScrollTrigger cleanly maps the 4 equal quarters of the sticky runway to activeIndex (0..3).
+        const st = ScrollTrigger.create({
+          id: "v2-workspace-tour",
+          trigger: triggerEl,
+          start: "top top",
+          end: "bottom bottom",
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (isProgrammaticScrollRef.current) return;
+            const nextIdx = Math.min(
+              TOUR_STEPS.length - 1,
+              Math.floor(self.progress * TOUR_STEPS.length)
+            );
+            setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
           },
         });
-
-        tl.addLabel("tour-1", 0)
-          .fromTo(
-            ".v2-tour-rail-fill",
-            { scaleY: 0.25, transformOrigin: "top center" },
-            { scaleY: 1, ease: "none", duration: 4.0 },
-            0
-          )
-          .to(panels[0], { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.inOut" }, 0.8)
-          .to(panels[1], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 0.85)
-          .addLabel("tour-2", 1.15)
-          .to(panels[1], { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.inOut" }, 1.95)
-          .to(panels[2], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 2.0)
-          .addLabel("tour-3", 2.3)
-          .to(panels[2], { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.inOut" }, 3.1)
-          .to(panels[3], { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.inOut" }, 3.15)
-          .addLabel("tour-4", 3.45)
-          .to({}, { duration: 0.55 }, 3.45);
 
         if (typeof document !== "undefined" && document.fonts?.ready) {
           document.fonts.ready.then(() => {
@@ -445,40 +424,132 @@ export function V2WorkspaceTour() {
 
         return () => {
           cancelled = true;
-          setIsScrubActive(false);
+          st.kill();
+          if (scrollLockTimerRef.current !== null) {
+            window.clearTimeout(scrollLockTimerRef.current);
+            scrollLockTimerRef.current = null;
+          }
+          isProgrammaticScrollRef.current = false;
         };
-      });
-
-      mm.add("(min-width: 1024px) and (prefers-reduced-motion: reduce)", () => {
-        setIsScrubActive(false);
       });
     },
     { scope: sectionRef }
   );
 
+  // Single source of truth: drives discrete top-down rail progress (1/4 -> 2/4 -> 3/4 -> 4/4)
+  // and smooth directional workspace card transitions on both scroll and tab click.
   useGSAP(
     () => {
-      if (!isScrubActive) {
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+      const prevIdx = prevIndexRef.current;
+      const isInitial = prevIdx === activeIndex;
+      const direction = activeIndex >= prevIdx ? 1 : -1;
+
+      const fromScale = (prevIdx + 1) / TOUR_STEPS.length;
+      const toScale = (activeIndex + 1) / TOUR_STEPS.length;
+
+      if (isInitial || prefersReduced) {
         gsap.set(".v2-tour-rail-fill", {
-          scaleY: (activeIndex + 1) / TOUR_STEPS.length,
+          scaleY: toScale,
           transformOrigin: "top center",
         });
+      } else {
+        gsap.fromTo(
+          ".v2-tour-rail-fill",
+          { scaleY: fromScale, transformOrigin: "top center" },
+          {
+            scaleY: toScale,
+            transformOrigin: "top center",
+            duration: 0.45,
+            ease: "power3.out",
+            overwrite: "auto",
+          }
+        );
       }
+
+      TOUR_STEPS.forEach((_, idx) => {
+        const selector = `.v2-tour-panel-${idx}`;
+        if (idx === activeIndex) {
+          if (isInitial || prefersReduced) {
+            gsap.set(selector, {
+              autoAlpha: 1,
+              y: 0,
+              pointerEvents: "auto",
+              zIndex: 10,
+            });
+          } else {
+            gsap.fromTo(
+              selector,
+              {
+                autoAlpha: 0,
+                y: direction > 0 ? 16 : -16,
+                pointerEvents: "auto",
+                zIndex: 10,
+              },
+              {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.42,
+                ease: "power3.out",
+                overwrite: "auto",
+              }
+            );
+          }
+        } else if (!isInitial && !prefersReduced && idx === prevIdx) {
+          gsap.fromTo(
+            selector,
+            { autoAlpha: 1, y: 0, pointerEvents: "none", zIndex: 5 },
+            {
+              autoAlpha: 0,
+              y: direction > 0 ? -12 : 12,
+              duration: 0.24,
+              ease: "power2.inOut",
+              overwrite: "auto",
+            }
+          );
+        } else {
+          gsap.set(selector, {
+            autoAlpha: 0,
+            y: 0,
+            pointerEvents: "none",
+            zIndex: 0,
+          });
+        }
+      });
+
+      prevIndexRef.current = activeIndex;
     },
-    { scope: sectionRef, dependencies: [activeIndex, isScrubActive] }
+    { scope: sectionRef, dependencies: [activeIndex] }
   );
 
-  const handleSelectStep = contextSafe((step: TourStep, index: number) => {
-    const st = ScrollTrigger.getById("v2-workspace-tour");
-    if (isScrubActive && st) {
-      const targetY = st.labelToScroll(step.label);
-      if (typeof targetY === "number" && !Number.isNaN(targetY)) {
-        window.scrollTo({ top: targetY, behavior: "smooth" });
-        return;
-      }
-    }
+  const handleSelectStep = (index: number) => {
     setActiveIndex(index);
-  });
+
+    const st = ScrollTrigger.getById("v2-workspace-tour");
+    if (st && st.end > st.start) {
+      const targetProgress =
+        index === 0
+          ? 0.02
+          : index === TOUR_STEPS.length - 1
+            ? 0.98
+            : (index + 0.5) / TOUR_STEPS.length;
+      const targetY = st.start + targetProgress * (st.end - st.start);
+
+      isProgrammaticScrollRef.current = true;
+      if (scrollLockTimerRef.current !== null) {
+        window.clearTimeout(scrollLockTimerRef.current);
+      }
+      scrollLockTimerRef.current = window.setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+        scrollLockTimerRef.current = null;
+      }, 650);
+
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    }
+  };
 
   return (
     <section
@@ -519,7 +590,7 @@ export function V2WorkspaceTour() {
                       <button
                         key={step.id}
                         type="button"
-                        onClick={() => handleSelectStep(step, index)}
+                        onClick={() => handleSelectStep(index)}
                         aria-current={isActive ? "step" : undefined}
                         className={`group w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
                           isActive
@@ -561,23 +632,14 @@ export function V2WorkspaceTour() {
               {/* Right Column: Standalone Single-Layer Authentic Dashboard Cards */}
               <div className="col-span-8">
                 <div className="grid items-center">
-                  {TOUR_STEPS.map((step, index) => {
-                    const isVisibleFallback = !isScrubActive && index === activeIndex;
-                    return (
-                      <div
-                        key={step.id}
-                        className={`v2-tour-panel-${index} [grid-area:1/1] will-change-transform ${
-                          isScrubActive
-                            ? ""
-                            : isVisibleFallback
-                              ? "opacity-100 visible"
-                              : "pointer-events-none invisible opacity-0"
-                        }`}
-                      >
-                        <WorkspacePanel step={step} />
-                      </div>
-                    );
-                  })}
+                  {TOUR_STEPS.map((step, index) => (
+                    <div
+                      key={step.id}
+                      className={`v2-tour-panel-${index} [grid-area:1/1] will-change-transform`}
+                    >
+                      <WorkspacePanel step={step} />
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
