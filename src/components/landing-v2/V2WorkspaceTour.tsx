@@ -60,7 +60,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
 
 function WorkspacePanel({ step }: { step: TourStep }) {
   const cardFrame =
-    "rounded-2xl border border-white/15 bg-white p-5 text-gray-900 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/10";
+    "rounded-2xl border border-[#E4E4E7] bg-white p-5 text-gray-900 shadow-[0_12px_36px_-14px_rgba(9,9,11,0.1)]";
 
   if (step.id === "comparison") {
     return (
@@ -105,9 +105,8 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                     <div className="text-[10px] text-gray-500">{row.mrrGrowth}</div>
                   </td>
                   <td
-                    className={`px-3 py-3 font-mono font-semibold tabular-nums ${
-                      row.highChurn ? "text-rose-600" : "text-gray-700"
-                    }`}
+                    className={`px-3 py-3 font-mono font-semibold tabular-nums ${row.highChurn ? "text-rose-600" : "text-gray-700"
+                      }`}
                   >
                     {row.churnRate}
                   </td>
@@ -157,16 +156,14 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                   <p className="text-[11px] text-gray-500">{deal.sector}</p>
                 </div>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                    deal.highChurn
-                      ? "border-rose-200 bg-rose-50 text-rose-700"
-                      : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  }`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${deal.highChurn
+                    ? "border-rose-200 bg-rose-50 text-rose-700"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      deal.highChurn ? "bg-rose-500" : "bg-emerald-500"
-                    }`}
+                    className={`h-1.5 w-1.5 rounded-full ${deal.highChurn ? "bg-rose-500" : "bg-emerald-500"
+                      }`}
                   />
                   {deal.tier}
                 </span>
@@ -194,9 +191,8 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                     Churn
                   </span>
                   <span
-                    className={`mt-0.5 block font-mono text-xs font-bold tabular-nums ${
-                      deal.highChurn ? "text-rose-600" : "text-gray-900"
-                    }`}
+                    className={`mt-0.5 block font-mono text-xs font-bold tabular-nums ${deal.highChurn ? "text-rose-600" : "text-gray-900"
+                      }`}
                   >
                     {deal.churnRate}
                   </span>
@@ -365,9 +361,8 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                   <div className="text-[11px] text-gray-500">{row.workspace}</div>
                 </td>
                 <td
-                  className={`px-3 py-3 font-mono font-bold tabular-nums ${
-                    row.positive ? "text-emerald-600" : "text-rose-600"
-                  }`}
+                  className={`px-3 py-3 font-mono font-bold tabular-nums ${row.positive ? "text-emerald-600" : "text-rose-600"
+                    }`}
                 >
                   {row.mrrMovement}
                 </td>
@@ -489,31 +484,20 @@ export function V2WorkspaceTour() {
     <section
       id="workspaces"
       ref={sectionRef}
-      className="relative scroll-mt-16 bg-[#09090B] text-[#FAFAFA]"
+      className="scroll-mt-16 bg-white text-[#09090B]"
     >
       {/* Desktop Sticky Scroll Runway (zero-jump native CSS sticky + GSAP scrub) */}
       <div
         ref={trackRef}
         className="hidden lg:block motion-safe:lg:h-[320vh] motion-reduce:lg:py-20"
       >
-        <div className="relative flex flex-col justify-center motion-safe:sticky motion-safe:top-0 motion-safe:h-screen">
-          {/* Subtle Architectural Matrix Dots + Restrained Emerald Ambient Wash */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                "radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px), radial-gradient(ellipse 52% 46% at 68% 52%, rgba(5, 150, 105, 0.16), transparent 72%)",
-              backgroundSize: "24px 24px, 100% 100%",
-            }}
-          />
-
-          <div className="relative z-10 mx-auto w-full max-w-7xl px-8">
+        <div className="flex flex-col justify-center motion-safe:sticky motion-safe:top-0 motion-safe:h-screen">
+          <div className="mx-auto w-full max-w-7xl px-8">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#FAFAFA]">
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#09090B]">
                 Four institutional workspaces. One verified ledger.
               </h2>
-              <p className="mt-2 text-sm text-[#A1A1AA]">
+              <p className="mt-2 text-sm text-[#52525B]">
                 Every table uses the exact schema and risk tiers inside your Metrica dashboard.
               </p>
             </div>
@@ -523,9 +507,9 @@ export function V2WorkspaceTour() {
               <div className="relative col-span-4 pl-5">
                 <div
                   aria-hidden="true"
-                  className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-white/15"
+                  className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-[#E4E4E7]"
                 >
-                  <div className="v2-tour-rail-fill h-full w-full origin-top rounded-full bg-[#10B981] will-change-transform" />
+                  <div className="v2-tour-rail-fill h-full w-full origin-top rounded-full bg-[#059669] will-change-transform" />
                 </div>
 
                 <div className="space-y-2">
@@ -537,16 +521,16 @@ export function V2WorkspaceTour() {
                         type="button"
                         onClick={() => handleSelectStep(step, index)}
                         aria-current={isActive ? "step" : undefined}
-                        className={`group w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981] ${
+                        className={`group w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
                           isActive
-                            ? "border-white/15 bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                            : "border-transparent bg-transparent hover:bg-white/[0.03]"
+                            ? "border-[#E4E4E7] bg-[#F5F6F8]"
+                            : "border-transparent bg-transparent hover:bg-[#FAFAFA]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <span
                             className={`font-mono text-[11px] font-semibold tabular-nums ${
-                              isActive ? "text-[#10B981]" : "text-[#9CA3AF]"
+                              isActive ? "text-[#059669]" : "text-[#71717A]"
                             }`}
                           >
                             0{index + 1}
@@ -554,8 +538,8 @@ export function V2WorkspaceTour() {
                           <h3
                             className={`text-sm font-semibold tracking-[-0.015em] ${
                               isActive
-                                ? "text-[#FAFAFA]"
-                                : "text-[#D4D4D8] group-hover:text-[#FAFAFA]"
+                                ? "text-[#09090B]"
+                                : "text-[#52525B] group-hover:text-[#09090B]"
                             }`}
                           >
                             {step.title}
@@ -563,7 +547,7 @@ export function V2WorkspaceTour() {
                         </div>
                         <p
                           className={`mt-1.5 text-xs leading-relaxed ${
-                            isActive ? "text-[#D4D4D8]" : "text-[#9CA3AF]"
+                            isActive ? "text-[#52525B]" : "text-[#71717A]"
                           }`}
                         >
                           {step.description}
@@ -574,7 +558,7 @@ export function V2WorkspaceTour() {
                 </div>
               </div>
 
-              {/* Right Column: Standalone Single-Layer Authentic Dashboard Cards Floating on Obsidian */}
+              {/* Right Column: Standalone Single-Layer Authentic Dashboard Cards */}
               <div className="col-span-8">
                 <div className="grid items-center">
                   {TOUR_STEPS.map((step, index) => {
@@ -603,22 +587,22 @@ export function V2WorkspaceTour() {
 
       {/* Mobile & Tablet Unpinned Vertical Stack */}
       <div className="mx-auto max-w-7xl px-4 py-16 md:px-6 lg:hidden">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#FAFAFA]">
+        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#09090B]">
           Four institutional workspaces. One verified ledger.
         </h2>
-        <p className="mt-2 text-sm text-[#A1A1AA]">
+        <p className="mt-2 text-sm text-[#52525B]">
           Every table uses the exact schema and risk tiers inside your Metrica dashboard.
         </p>
         <div className="mt-8 space-y-8">
           {TOUR_STEPS.map((step, index) => (
             <div key={step.id} className="space-y-3">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] font-semibold text-[#10B981]">
+                <span className="font-mono text-[11px] font-semibold text-[#059669]">
                   0{index + 1}
                 </span>
-                <h3 className="text-base font-semibold text-[#FAFAFA]">{step.title}</h3>
+                <h3 className="text-base font-semibold text-[#09090B]">{step.title}</h3>
               </div>
-              <p className="text-xs leading-relaxed text-[#A1A1AA]">{step.description}</p>
+              <p className="text-xs leading-relaxed text-[#52525B]">{step.description}</p>
               <WorkspacePanel step={step} />
             </div>
           ))}
