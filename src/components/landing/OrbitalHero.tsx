@@ -393,7 +393,7 @@ export function OrbitalHero() {
       <header className="relative z-30 px-4 pt-4 md:px-6">
         <div className="orbital-nav mx-auto flex h-14 max-w-5xl items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white/95 px-3.5 shadow-[0_2px_12px_rgba(9,9,11,0.04)] backdrop-blur-sm md:px-5">
           <Link
-            href="/v2"
+            href="/"
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
             <MetricaLogo className="h-7 w-7 shrink-0" />

@@ -84,7 +84,7 @@ test('V2WorkspaceTour renders standalone single-layer dashboard cards with integ
   assert.ok(!src.includes('overflow-hidden'), 'must not put overflow-hidden on sticky ancestor');
 });
 
-test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibbon, and /v2 page assemble cleanly', () => {
+test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibbon, and root / page assemble cleanly', () => {
   const pipes = fs.readFileSync(path.join(v2Dir, 'V2PipelinesGovernance.tsx'), 'utf8');
   assert.ok(pipes.includes('Security &amp; Verification'), 'must show security posture instead of internal endpoints');
   assert.ok(!pipes.includes('whsec_') && !pipes.includes('/api/webhooks'));
@@ -102,7 +102,7 @@ test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibb
   const ribbon = fs.readFileSync(path.join(v2Dir, 'V2TelemetryRibbon.tsx'), 'utf8');
   assert.ok(ribbon.includes('v2-ribbon-track') && ribbon.includes('gsap.matchMedia()'));
 
-  const v2Page = fs.readFileSync(path.join(appDir, 'v2/page.tsx'), 'utf8');
+  const rootPage = fs.readFileSync(path.join(appDir, 'page.tsx'), 'utf8');
   for (const section of [
     'OrbitalHero',
     'V2CockpitShowcase',
@@ -111,9 +111,8 @@ test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibb
     'V2PipelinesGovernance',
     'V2PrinciplesStrip',
     'V2ClosingFooter',
-    'VariantSwitcher',
   ]) {
-    assert.ok(v2Page.includes(section), `/v2/page.tsx must render ${section}`);
+    assert.ok(rootPage.includes(section), `src/app/page.tsx must render ${section}`);
   }
-  assert.ok(!v2Page.includes('HeroSection') && !v2Page.includes('PinnedTelemetryStage') && !v2Page.includes('CapabilitiesBento'));
+  assert.ok(!rootPage.includes('VariantSwitcher') && !rootPage.includes('HeroSection') && !rootPage.includes('PinnedTelemetryStage') && !rootPage.includes('CapabilitiesBento'));
 });

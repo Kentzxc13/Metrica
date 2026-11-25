@@ -61,16 +61,13 @@ test('OrbitalHero locks official SVGs onto rotating orbital tracks and uses besp
   assert.ok(!src.includes('fetch("/api') && !src.includes("fetch('/api"));
 });
 
-test('VariantSwitcher links V1 (/) and V2 (/v2) and is mounted on both routes', () => {
-  const switcher = fs.readFileSync(path.join(landingDir, 'VariantSwitcher.tsx'), 'utf8');
-  assert.ok(switcher.includes('href="/"') && switcher.includes('href="/v2"'));
-  assert.ok(switcher.includes('V1 Editorial') && switcher.includes('V2 Orbital'));
+test('OrbitalHero is mounted as the canonical landing hero at / without VariantSwitcher', () => {
+  const heroSrc = fs.readFileSync(path.join(landingDir, 'OrbitalHero.tsx'), 'utf8');
+  assert.ok(heroSrc.includes('href="/"') && !heroSrc.includes('href="/v2"'), 'OrbitalHero brand link must target /');
+  assert.ok(!fs.existsSync(path.join(landingDir, 'VariantSwitcher.tsx')), 'VariantSwitcher must be removed');
 
-  const v1Page = fs.readFileSync(path.join(appDir, 'page.tsx'), 'utf8');
-  assert.ok(v1Page.includes('VariantSwitcher'), 'V1 page at / must render VariantSwitcher');
-
-  const v2Page = fs.readFileSync(path.join(appDir, 'v2/page.tsx'), 'utf8');
-  assert.ok(v2Page.includes('OrbitalHero'), 'V2 page at /v2 must render OrbitalHero');
-  assert.ok(v2Page.includes('VariantSwitcher'), 'V2 page at /v2 must render VariantSwitcher');
-  assert.ok(!v2Page.includes('DashboardShell') && !v2Page.includes('DashboardContext'));
+  const rootPage = fs.readFileSync(path.join(appDir, 'page.tsx'), 'utf8');
+  assert.ok(rootPage.includes('OrbitalHero'), 'Root landing page at / must render OrbitalHero');
+  assert.ok(!rootPage.includes('VariantSwitcher'), 'Root landing page must not render VariantSwitcher');
+  assert.ok(!rootPage.includes('DashboardShell') && !rootPage.includes('DashboardContext'));
 });

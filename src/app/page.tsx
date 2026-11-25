@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
-import { LandingNav } from "@/components/landing/LandingNav";
-import { HeroSection } from "@/components/landing/HeroSection";
-import { MetricStrip } from "@/components/landing/MetricStrip";
-import { PinnedTelemetryStage } from "@/components/landing/PinnedTelemetryStage";
-import { CapabilitiesBento } from "@/components/landing/CapabilitiesBento";
-import { ClosingCta } from "@/components/landing/ClosingCta";
-import { LandingFooter } from "@/components/landing/LandingFooter";
-import { VariantSwitcher } from "@/components/landing/VariantSwitcher";
+import { OrbitalHero } from "@/components/landing/OrbitalHero";
+import { V2CockpitShowcase } from "@/components/landing-v2/V2CockpitShowcase";
+import { V2TelemetryRibbon } from "@/components/landing-v2/V2TelemetryRibbon";
+import { V2WorkspaceTour } from "@/components/landing-v2/V2WorkspaceTour";
+import { V2PipelinesGovernance } from "@/components/landing-v2/V2PipelinesGovernance";
+import { V2PrinciplesStrip } from "@/components/landing-v2/V2PrinciplesStrip";
+import { V2ClosingFooter } from "@/components/landing-v2/V2ClosingFooter";
 
 export const metadata: Metadata = {
-  title: "Metrica — Financial Precision for Modern Venture Portfolios",
+  title: "Metrica — Portfolio Intelligence That Stays in Sync",
   description:
-    "Real-time SaaS telemetry, AI deal screening, cap table modeling, and immutable ledger governance in a single executive workspace.",
+    "Event-driven SaaS telemetry, matrix sales trends, AI deal screening, cap table allocation, and immutable financial governance.",
 };
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B]">
-      <LandingNav />
+    <div className="min-h-screen bg-white text-[#09090B]">
+      <OrbitalHero />
       <main>
-        <HeroSection />
-        <MetricStrip />
-        <PinnedTelemetryStage />
-        <CapabilitiesBento />
-        <ClosingCta />
+        <V2CockpitShowcase />
+        <V2TelemetryRibbon />
+        <V2WorkspaceTour />
+        <V2PipelinesGovernance />
+        <V2PrinciplesStrip />
       </main>
-      <LandingFooter />
-      <VariantSwitcher active="v1" />
+      <V2ClosingFooter />
     </div>
   );
 }
