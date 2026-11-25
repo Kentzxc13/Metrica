@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import Link from "next/link";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import {
   AUDIT_LEDGER_ROWS,
@@ -15,8 +14,6 @@ interface TourStep {
   readonly label: string;
   readonly title: string;
   readonly description: string;
-  readonly href: string;
-  readonly cta: string;
 }
 
 const TOUR_STEPS: ReadonlyArray<TourStep> = [
@@ -26,8 +23,6 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     title: "Benchmark Matrix",
     description:
       "Compare MRR, churn risk, customer LTV, and LTV:CAC side-by-side with automated AI tier pills.",
-    href: "/comparison",
-    cta: "Open Comparison",
   },
   {
     id: "ai-screening",
@@ -35,8 +30,6 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     title: "AI Investment Screening",
     description:
       "Screen inbound deals with verified ARR strips, churn threshold alerts, and AI diligence memos.",
-    href: "/ai-screening",
-    cta: "Open AI Screening",
   },
   {
     id: "captable",
@@ -44,8 +37,6 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     title: "Cap Table Matrix",
     description:
       "Track share classes, ownership percentages, post-money valuations, and unrealized MOIC.",
-    href: "/captable",
-    cta: "Open Cap Table",
   },
   {
     id: "ledger",
@@ -53,8 +44,6 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
     title: "Immutable Audit Stream",
     description:
       "Trace every dollar to its UTC timestamp, event code, customer workspace, and deterministic status.",
-    href: "/ledger",
-    cta: "Open Event Ledger",
   },
 ];
 
@@ -65,14 +54,8 @@ function WorkspacePanel({ step }: { step: TourStep }) {
   if (step.id === "comparison") {
     return (
       <div className={cardFrame}>
-        <div className="mb-3.5 flex items-center justify-between gap-2">
+        <div className="mb-3.5">
           <h3 className="text-sm font-bold text-gray-900">Benchmark Matrix</h3>
-          <Link
-            href={step.href}
-            className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-          >
-            {step.cta} →
-          </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[540px] border-collapse text-left text-xs">
@@ -264,16 +247,10 @@ function WorkspacePanel({ step }: { step: TourStep }) {
   if (step.id === "captable") {
     return (
       <div className={cardFrame}>
-        <div className="mb-3.5 flex items-center justify-between gap-2">
+        <div className="mb-3.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
             Venture Equity Allocation &amp; Cap Table Matrix
           </h3>
-          <Link
-            href={step.href}
-            className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-          >
-            {step.cta} →
-          </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-xs">
@@ -324,16 +301,10 @@ function WorkspacePanel({ step }: { step: TourStep }) {
 
   return (
     <div className={cardFrame}>
-      <div className="mb-3.5 flex items-center justify-between gap-2">
+      <div className="mb-3.5">
         <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
           Immutable Financial Audit Stream
         </h3>
-        <Link
-          href={step.href}
-          className="text-xs font-medium text-[#059669] hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-        >
-          {step.cta} →
-        </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[540px] border-collapse text-left text-xs">

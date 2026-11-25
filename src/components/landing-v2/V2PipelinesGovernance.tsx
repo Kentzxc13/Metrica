@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useRef } from "react";
-import Link from "next/link";
+import React, { useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import {
-  GOVERNANCE_CHECKLIST,
-  GOVERNANCE_MILESTONES,
-  PIPELINE_ROWS,
-} from "./v2Data";
+import { GOVERNANCE_MILESTONES, PIPELINE_ROWS } from "./v2Data";
 
 export function V2PipelinesGovernance() {
   const sectionRef = useRef<HTMLElement>(null);
+  const prevMilestoneRef = useRef<number>(0);
+  const [selectedIdx, setSelectedIdx] = useState<number>(0);
+
+  const activeMilestone = GOVERNANCE_MILESTONES[selectedIdx];
 
   useGSAP(
     () => {
@@ -55,6 +54,32 @@ export function V2PipelinesGovernance() {
     { scope: sectionRef }
   );
 
+  // Smooth GSAP transition whenever the user switches between the 3 company cadence cards
+  useGSAP(
+    () => {
+      if (prevMilestoneRef.current === selectedIdx) return;
+      prevMilestoneRef.current = selectedIdx;
+
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) return;
+
+      gsap.fromTo(
+        ".v2-gov-detail",
+        { y: 8, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.34,
+          ease: "power3.out",
+          overwrite: "auto",
+        }
+      );
+    },
+    { scope: sectionRef, dependencies: [selectedIdx] }
+  );
+
   return (
     <section
       id="operations"
@@ -76,21 +101,13 @@ export function V2PipelinesGovernance() {
           {/* Left 7 Cols: Security-Safe Data Pipelines & APIs Table */}
           <article className="v2-pg-card flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card will-change-transform lg:col-span-7">
             <div>
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold tracking-tight text-gray-900">
-                    Data Pipelines &amp; APIs
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Real-time billing connectors with automatic idempotency
-                  </p>
-                </div>
-                <Link
-                  href="/integrations"
-                  className="shrink-0 text-xs font-medium text-[#09090B] hover:text-[#059669] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-                >
-                  Inspect APIs →
-                </Link>
+              <div className="mb-4">
+                <h3 className="text-base font-bold tracking-tight text-gray-900">
+                  Data Pipelines &amp; APIs
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Real-time billing connectors with automatic idempotency
+                </p>
               </div>
 
               <div className="overflow-x-auto">
@@ -151,80 +168,96 @@ export function V2PipelinesGovernance() {
             </div>
           </article>
 
-          {/* Right 5 Cols: Quarterly Meeting Cadence Schedule */}
+          {/* Right 5 Cols: Interactive Quarterly Meeting Cadence Schedule */}
           <article className="v2-pg-card flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-card will-change-transform lg:col-span-5">
             <div>
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold tracking-tight text-gray-900">
-                    Quarterly Meeting Cadence Schedule
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Board governance packs &amp; management commitments
-                  </p>
-                </div>
-                <Link
-                  href="/governance"
-                  className="shrink-0 text-xs font-medium text-[#09090B] hover:text-[#059669] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-                >
-                  Open Boardroom →
-                </Link>
+              <div className="mb-4">
+                <h3 className="text-base font-bold tracking-tight text-gray-900">
+                  Quarterly Meeting Cadence Schedule
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Board governance packs &amp; management commitments
+                </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {GOVERNANCE_MILESTONES.map((m, idx) => (
-                  <div
-                    key={m.id}
-                    className={`rounded-xl border p-3 ${
-                      idx === 0
-                        ? "border-[#09090B] bg-[#09090B] text-white"
-                        : "border-gray-200/80 bg-gray-50/70 text-gray-900"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px] uppercase">
-                      <span className={idx === 0 ? "text-emerald-400" : "text-gray-500"}>
-                        {m.quarter}
-                      </span>
-                      <span className={idx === 0 ? "text-zinc-300" : "text-gray-500"}>
-                        {m.date}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 truncate text-xs font-semibold">{m.company}</div>
-                    <div
-                      className={`mt-1 font-mono text-[10px] ${
-                        idx === 0 ? "text-emerald-400" : "text-gray-500"
+              <div
+                role="tablist"
+                aria-label="Select portfolio company governance session"
+                className="grid grid-cols-3 gap-2"
+              >
+                {GOVERNANCE_MILESTONES.map((m, idx) => {
+                  const isSelected = idx === selectedIdx;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setSelectedIdx(idx)}
+                      className={`cursor-pointer rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
+                        isSelected
+                          ? "border-[#09090B] bg-[#09090B] text-white shadow-xs"
+                          : "border-gray-200/80 bg-gray-50/70 text-gray-900 hover:border-gray-300 hover:bg-gray-100/80"
                       }`}
                     >
-                      {m.status}
-                    </div>
-                  </div>
-                ))}
+                      <div className="flex items-center justify-between font-mono text-[10px] uppercase">
+                        <span className={isSelected ? "text-emerald-400" : "text-gray-500"}>
+                          {m.quarter}
+                        </span>
+                        <span className={isSelected ? "text-zinc-300" : "text-gray-500"}>
+                          {m.date}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 truncate text-xs font-semibold">{m.company}</div>
+                      <div
+                        className={`mt-1 font-mono text-[10px] ${
+                          isSelected ? "text-emerald-400" : "text-gray-500"
+                        }`}
+                      >
+                        {m.status}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="mt-5 border-t border-gray-100 pt-4">
+              <div
+                role="tabpanel"
+                aria-label={`${activeMilestone.company} board readiness details`}
+                className="v2-gov-detail mt-5 border-t border-gray-100 pt-4 will-change-transform"
+              >
                 <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
                   PRIMARY SESSION AGENDA
                 </div>
                 <p className="mt-1 text-xs font-medium text-gray-900">
-                  Q4 Enterprise Expansion, NRR Durability &amp; Series B Runway Extension
+                  {activeMilestone.agenda}
                 </p>
 
                 <div className="mt-4 text-[10px] font-bold uppercase tracking-wider text-gray-500">
                   PRE-MEETING READINESS CHECKLIST
                 </div>
                 <ul className="mt-2 space-y-2">
-                  {GOVERNANCE_CHECKLIST.map((item) => (
+                  {activeMilestone.checklist.map((item) => (
                     <li
                       key={item.label}
-                      className="v2-pg-row flex items-center gap-2.5 text-xs text-gray-700"
+                      className="flex items-center gap-2.5 text-xs text-gray-700"
                     >
-                      <span
-                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#09090B] text-[10px] text-white"
-                        aria-hidden="true"
-                      >
-                        ✓
+                      {item.done ? (
+                        <span
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#09090B] text-[10px] text-white"
+                          aria-hidden="true"
+                        >
+                          ✓
+                        </span>
+                      ) : (
+                        <span
+                          className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-gray-300 bg-white"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className={item.done ? "text-gray-700" : "text-gray-500"}>
+                        {item.label}
                       </span>
-                      <span>{item.label}</span>
                     </li>
                   ))}
                 </ul>

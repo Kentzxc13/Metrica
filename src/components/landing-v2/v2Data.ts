@@ -97,12 +97,19 @@ export interface PipelineConnectorRow {
   readonly status: "Healthy";
 }
 
+export interface GovernanceChecklistItem {
+  readonly label: string;
+  readonly done: boolean;
+}
+
 export interface GovernanceMilestone {
   readonly id: string;
   readonly quarter: string;
   readonly company: string;
   readonly date: string;
   readonly status: "Ready" | "Scheduled" | "Signed";
+  readonly agenda: string;
+  readonly checklist: ReadonlyArray<GovernanceChecklistItem>;
 }
 
 export interface PrincipleItem {
@@ -543,16 +550,49 @@ export const PIPELINE_ROWS: ReadonlyArray<PipelineConnectorRow> = [
 ];
 
 export const GOVERNANCE_MILESTONES: ReadonlyArray<GovernanceMilestone> = [
-  { id: "gm-1", quarter: "Q4", company: "CloudNest Inc.", date: "Nov 28", status: "Ready" },
-  { id: "gm-2", quarter: "Q4", company: "AcquiredFlow", date: "Dec 04", status: "Scheduled" },
-  { id: "gm-3", quarter: "Q1", company: "NexusData Labs", date: "Jan 15", status: "Signed" },
+  {
+    id: "gm-1",
+    quarter: "Q4",
+    company: "CloudNest Inc.",
+    date: "Nov 28",
+    status: "Ready",
+    agenda: "Q4 Enterprise Expansion, NRR Durability & Series B Runway Extension",
+    checklist: [
+      { label: "Billing ledger parity verified (0 orphaned events)", done: true },
+      { label: "Updated Q4 ARR waterfall & cohort matrix attached", done: true },
+      { label: "AI strategic burn & hiring probes generated", done: true },
+    ],
+  },
+  {
+    id: "gm-2",
+    quarter: "Q4",
+    company: "AcquiredFlow",
+    date: "Dec 04",
+    status: "Scheduled",
+    agenda: "Cross-Border Treasury Tier Pricing, FX Margin Audit & Q1 Hiring Plan",
+    checklist: [
+      { label: "Treasury event rail signed & reconciled ($142.6k MRR)", done: true },
+      { label: "Multi-entity expansion cohort & 5.1x LTV:CAC verified", done: true },
+      { label: "Partner diligence memo & Series B milestone sign-off", done: false },
+    ],
+  },
+  {
+    id: "gm-3",
+    quarter: "Q1",
+    company: "NexusData Labs",
+    date: "Jan 15",
+    status: "Signed",
+    agenda: "Enterprise ETL Pipeline Conversion, Gross Margin Uplift & SAFE Cap Review",
+    checklist: [
+      { label: "Q1 board minutes & 11.0% SAFE cap allocation signed", done: true },
+      { label: "Churn stabilization plan (4.6% to sub-3.5%) approved", done: true },
+      { label: "Automated billing audit feed parity confirmed", done: true },
+    ],
+  },
 ];
 
-export const GOVERNANCE_CHECKLIST: ReadonlyArray<{ readonly label: string; readonly done: boolean }> = [
-  { label: "Billing ledger parity verified (0 orphaned events)", done: true },
-  { label: "Updated Q4 ARR waterfall & cohort matrix attached", done: true },
-  { label: "AI strategic burn & hiring probes generated", done: true },
-];
+export const GOVERNANCE_CHECKLIST: ReadonlyArray<GovernanceChecklistItem> =
+  GOVERNANCE_MILESTONES[0].checklist;
 
 export const V2_PRINCIPLES: ReadonlyArray<PrincipleItem> = [
   {

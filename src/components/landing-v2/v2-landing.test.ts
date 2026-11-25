@@ -82,6 +82,7 @@ test('V2WorkspaceTour renders standalone single-layer dashboard cards with integ
   assert.ok(src.includes('ScrollTrigger.create(') && src.includes('invalidateOnRefresh: true'));
   assert.ok(src.includes('(activeIndex + 1) / TOUR_STEPS.length') && src.includes('transformOrigin: "top center"'), 'vertical rail must step discretely 1/4 -> 2/4 -> 3/4 -> 4/4 from top');
   assert.ok(src.includes('gsap.matchMedia()') && src.includes('useGSAP(') && src.includes('scope:'));
+  assert.ok(!src.includes('Open Comparison') && !src.includes('Open Cap Table') && !src.includes('Open Event Ledger'), 'preview workspace cards must not render unnecessary Open links');
   assert.ok(!src.includes('overflow-hidden'), 'must not put overflow-hidden on sticky ancestor');
 });
 
@@ -89,7 +90,9 @@ test('V2PipelinesGovernance, V2PrinciplesStrip, V2ClosingFooter, V2TelemetryRibb
   const pipes = fs.readFileSync(path.join(v2Dir, 'V2PipelinesGovernance.tsx'), 'utf8');
   assert.ok(pipes.includes('Security &amp; Verification'), 'must show security posture instead of internal endpoints');
   assert.ok(!pipes.includes('whsec_') && !pipes.includes('/api/webhooks'));
+  assert.ok(!pipes.includes('Inspect APIs') && !pipes.includes('Open Boardroom'), 'preview pipeline/governance cards must not render unnecessary header links');
   assert.ok(pipes.includes('Quarterly Meeting Cadence Schedule'));
+  assert.ok(pipes.includes('setSelectedIdx') && pipes.includes('activeMilestone.agenda'), 'all 3 company cadence cards must be interactive');
   assert.ok(pipes.includes('ScrollTrigger.batch('));
 
   const principles = fs.readFileSync(path.join(v2Dir, 'V2PrinciplesStrip.tsx'), 'utf8');
