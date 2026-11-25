@@ -149,6 +149,7 @@ const SLOT_TRANSFORMS = [
 export function OrbitalHero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeCard, setActiveCard] = useState<number>(0);
+  const [hoveredLogo, setHoveredLogo] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
@@ -389,7 +390,7 @@ export function OrbitalHero() {
         </div>
       </div>
 
-      {/* Floating Pill Navbar */}
+      {/* Auth-Ready Floating Pill Navbar */}
       <header className="relative z-30 px-4 pt-4 md:px-6">
         <div className="orbital-nav mx-auto flex h-14 max-w-5xl items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white/95 px-3.5 shadow-[0_2px_12px_rgba(9,9,11,0.04)] backdrop-blur-sm md:px-5">
           <Link
@@ -402,11 +403,20 @@ export function OrbitalHero() {
             </span>
           </Link>
 
-          <nav aria-label="Metrica modules" className="hidden items-center gap-6 lg:flex">
+          <nav aria-label="Landing sections" className="hidden items-center gap-7 md:flex">
             {ORBITAL_NAV_LINKS.map((item) => (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
+                onClick={(e) => {
+                  const target = document.querySelector(item.href);
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({
+                      behavior: prefersReducedMotion ? "auto" : "smooth",
+                    });
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-[#52525B] transition-colors hover:text-[#09090B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
               >
                 <span>{item.label}</span>
@@ -415,22 +425,22 @@ export function OrbitalHero() {
                     {item.badge}
                   </span>
                 )}
-              </Link>
+              </a>
             ))}
           </nav>
 
           <div className="flex items-center gap-2">
             <Link
-              href="/integrations"
-              className="hidden h-9 items-center rounded-full border border-[#E4E4E7] bg-white px-3.5 text-xs font-medium text-[#09090B] transition-colors hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] sm:inline-flex"
+              href="/login"
+              className="inline-flex h-9 items-center rounded-full border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
             >
-              Integrations
+              Log in
             </Link>
             <Link
-              href="/dashboard"
+              href="/signup"
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
             >
-              <span>Open Dashboard</span>
+              <span>Get Started</span>
             </Link>
           </div>
         </div>
@@ -576,22 +586,42 @@ export function OrbitalHero() {
         </div>
       </section>
 
-      {/* Bottom Official Monochrome Wordmark Trust Bar */}
+      {/* Bottom Full-Color Optically Normalized Trust Logo Bar with Hover Enlarge */}
       <div className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
         <p className="text-xs font-medium text-[#52525B]">
           Built for modern venture firms &amp; high-growth finance teams
         </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-9 gap-y-3 md:gap-x-11">
-          {ORBITAL_TRUST_LOGOS.map((brand) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={brand.name}
-              src={brand.src}
-              alt={brand.name}
-              className={`${brand.heightClass} w-auto object-contain opacity-55 grayscale transition-all duration-200 hover:opacity-100 hover:grayscale-0 select-none`}
-              draggable={false}
-            />
-          ))}
+        <div
+          onMouseLeave={() => setHoveredLogo(null)}
+          className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 md:gap-x-10"
+        >
+          {ORBITAL_TRUST_LOGOS.map((brand) => {
+            const isHovered = hoveredLogo === brand.name;
+            const isDimmed = hoveredLogo !== null && !isHovered;
+            return (
+              <div
+                key={brand.name}
+                onMouseEnter={() => setHoveredLogo(brand.name)}
+                onMouseLeave={() => setHoveredLogo(null)}
+                className={`flex h-9 cursor-pointer items-center justify-center px-1.5 transition-all duration-200 ease-out will-change-transform ${
+                  isHovered
+                    ? "opacity-100 motion-safe:-translate-y-0.5 motion-safe:scale-[1.18]"
+                    : isDimmed
+                      ? "opacity-45"
+                      : "opacity-90"
+                }`}
+                title={brand.name}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={brand.src}
+                  alt={brand.name}
+                  className={`${brand.heightClass} w-auto object-contain select-none`}
+                  draggable={false}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

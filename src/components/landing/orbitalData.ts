@@ -56,11 +56,10 @@ export const ORBITAL_RINGS = {
 } as const;
 
 export const ORBITAL_NAV_LINKS: ReadonlyArray<OrbitalNavLink> = [
-  { label: "Telemetry", href: "/dashboard" },
-  { label: "AI Screening", href: "/ai-screening", badge: "NEW" },
-  { label: "Cap Table", href: "/captable" },
-  { label: "Governance", href: "/governance" },
-  { label: "Ledger", href: "/ledger" },
+  { label: "Cockpit", href: "#cockpit" },
+  { label: "Workspaces", href: "#workspaces" },
+  { label: "Governance", href: "#operations" },
+  { label: "Principles", href: "#principles" },
 ];
 
 export const ORBITAL_BADGES: ReadonlyArray<OrbitalBadge> = [
@@ -172,12 +171,12 @@ export const ORBITAL_STACK_CARDS: ReadonlyArray<OrbitalStackCard> = [
 ];
 
 export const ORBITAL_TRUST_LOGOS: ReadonlyArray<TrustWordmark> = [
-  { name: "Stripe", src: "/logos/stripe-wordmark.svg", heightClass: "h-[20px]" },
-  { name: "OpenAI", src: "/logos/openai-wordmark.svg", heightClass: "h-[20px]" },
-  { name: "Anthropic", src: "/logos/anthropic-wordmark.svg", heightClass: "h-[14px]" },
-  { name: "Vercel", src: "/logos/vercel-wordmark.svg", heightClass: "h-[16px]" },
-  { name: "Coinbase", src: "/logos/coinbase-wordmark.svg", heightClass: "h-[16px]" },
-  { name: "Shopify", src: "/logos/shopify-wordmark.svg", heightClass: "h-[21px]" },
-  { name: "Airbnb", src: "/logos/airbnb-wordmark.svg", heightClass: "h-[21px]" },
-  { name: "PayPal", src: "/logos/paypal-wordmark.svg", heightClass: "h-[19px]" },
+  { name: "Stripe", src: "/logos/stripe-wordmark.svg", heightClass: "h-[24px]" },
+  { name: "OpenAI", src: "/logos/openai-wordmark.svg", heightClass: "h-[23px]" },
+  { name: "Anthropic", src: "/logos/anthropic-wordmark.svg", heightClass: "h-[15px]" },
+  { name: "Vercel", src: "/logos/vercel-wordmark.svg", heightClass: "h-[19px]" },
+  { name: "Coinbase", src: "/logos/coinbase-wordmark.svg", heightClass: "h-[20px]" },
+  { name: "Shopify", src: "/logos/shopify-wordmark.svg", heightClass: "h-[26px]" },
+  { name: "Airbnb", src: "/logos/airbnb-wordmark.svg", heightClass: "h-[25px]" },
+  { name: "PayPal", src: "/logos/paypal-wordmark.svg", heightClass: "h-[24px]" },
 ];
