@@ -47,7 +47,8 @@ test('orbitalData references authentic local SVG assets for all orbital icons an
 
   assert.equal(ORBITAL_TRUST_LOGOS.length, 8);
   for (const brand of ORBITAL_TRUST_LOGOS) {
-    const filePath = path.join(publicDir, brand.src.replace(/^\//, ''));
+    const cleanSrc = brand.src.split('?')[0].replace(/^\//, '');
+    const filePath = path.join(publicDir, cleanSrc);
     assert.ok(fs.existsSync(filePath), `Missing official wordmark SVG: ${brand.src}`);
     const svg = fs.readFileSync(filePath, 'utf8');
     assert.ok(svg.includes('<svg'), `${brand.src} must be valid SVG`);

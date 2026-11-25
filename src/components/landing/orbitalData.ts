@@ -171,12 +171,12 @@ export const ORBITAL_STACK_CARDS: ReadonlyArray<OrbitalStackCard> = [
 ];
 
 export const ORBITAL_TRUST_LOGOS: ReadonlyArray<TrustWordmark> = [
-  { name: "Stripe", src: "/logos/stripe-wordmark.svg", heightClass: "h-[24px]" },
-  { name: "OpenAI", src: "/logos/openai-wordmark.svg", heightClass: "h-[23px]" },
-  { name: "Anthropic", src: "/logos/anthropic-wordmark.svg", heightClass: "h-[15px]" },
-  { name: "Vercel", src: "/logos/vercel-wordmark.svg", heightClass: "h-[19px]" },
-  { name: "Coinbase", src: "/logos/coinbase-wordmark.svg", heightClass: "h-[20px]" },
+  { name: "Stripe", src: "/logos/stripe-wordmark.svg", heightClass: "h-[26px]" },
+  { name: "OpenAI", src: "/logos/openai-wordmark.svg?v=2", heightClass: "h-[25px]" },
+  { name: "Anthropic", src: "/logos/anthropic-wordmark.svg", heightClass: "h-[16px]" },
+  { name: "Vercel", src: "/logos/vercel-wordmark.svg", heightClass: "h-[20px]" },
+  { name: "Coinbase", src: "/logos/coinbase-wordmark.svg?v=2", heightClass: "h-[20px]" },
   { name: "Shopify", src: "/logos/shopify-wordmark.svg", heightClass: "h-[26px]" },
-  { name: "Airbnb", src: "/logos/airbnb-wordmark.svg", heightClass: "h-[25px]" },
-  { name: "PayPal", src: "/logos/paypal-wordmark.svg", heightClass: "h-[24px]" },
+  { name: "Airbnb", src: "/logos/airbnb-wordmark.svg", heightClass: "h-[26px]" },
+  { name: "PayPal", src: "/logos/paypal-wordmark.svg", heightClass: "h-[25px]" },
 ];
