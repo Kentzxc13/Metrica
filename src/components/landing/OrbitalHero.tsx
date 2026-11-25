@@ -149,7 +149,6 @@ const SLOT_TRANSFORMS = [
 export function OrbitalHero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeCard, setActiveCard] = useState<number>(0);
-  const [hoveredLogo, setHoveredLogo] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
@@ -284,6 +283,53 @@ export function OrbitalHero() {
         ? nextIndex
         : (prev + 1) % ORBITAL_STACK_CARDS.length
     );
+  });
+
+  const WAVE_CLIP_HIDDEN = "polygon(0% 0%, 0% 0%, -18% 100%, 0% 100%)";
+  const WAVE_CLIP_VISIBLE = "polygon(0% 0%, 118% 0%, 100% 100%, 0% 100%)";
+
+  const handleLogoEnter = contextSafe((index: number) => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    gsap.to(`.trust-logo-color-${index}`, {
+      clipPath: WAVE_CLIP_VISIBLE,
+      duration: reduced ? 0 : 0.46,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+
+    if (!reduced) {
+      gsap.to(`.trust-logo-item-${index}`, {
+        scale: 1.18,
+        y: -2,
+        duration: 0.32,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    }
+  });
+
+  const handleLogoLeave = contextSafe((index: number) => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    gsap.to(`.trust-logo-color-${index}`, {
+      clipPath: WAVE_CLIP_HIDDEN,
+      duration: reduced ? 0 : 0.32,
+      ease: "power2.inOut",
+      overwrite: "auto",
+    });
+
+    gsap.to(`.trust-logo-item-${index}`, {
+      scale: 1,
+      y: 0,
+      duration: reduced ? 0 : 0.28,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
   });
 
   const innerDiameter = ORBITAL_RINGS.innerRadius * 2;
@@ -586,42 +632,39 @@ export function OrbitalHero() {
         </div>
       </section>
 
-      {/* Bottom Full-Color Optically Normalized Trust Logo Bar with Hover Enlarge */}
+      {/* Bottom Monochrome Trust Logo Bar with GSAP Left-to-Right Color Wave Wipe on Hover */}
       <div className="orbital-trust relative z-20 mx-auto w-full max-w-6xl px-4 pt-2 pb-7 text-center md:px-6">
         <p className="text-xs font-medium text-[#52525B]">
           Built for modern venture firms &amp; high-growth finance teams
         </p>
-        <div
-          onMouseLeave={() => setHoveredLogo(null)}
-          className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 md:gap-x-10"
-        >
-          {ORBITAL_TRUST_LOGOS.map((brand) => {
-            const isHovered = hoveredLogo === brand.name;
-            const isDimmed = hoveredLogo !== null && !isHovered;
-            return (
-              <div
-                key={brand.name}
-                onMouseEnter={() => setHoveredLogo(brand.name)}
-                onMouseLeave={() => setHoveredLogo(null)}
-                className={`flex h-9 cursor-pointer items-center justify-center px-1.5 transition-all duration-200 ease-out will-change-transform ${
-                  isHovered
-                    ? "opacity-100 motion-safe:-translate-y-0.5 motion-safe:scale-[1.18]"
-                    : isDimmed
-                      ? "opacity-45"
-                      : "opacity-90"
-                }`}
-                title={brand.name}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={brand.src}
-                  alt={brand.name}
-                  className={`${brand.heightClass} w-auto object-contain select-none`}
-                  draggable={false}
-                />
-              </div>
-            );
-          })}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 md:gap-x-10 lg:flex-nowrap">
+          {ORBITAL_TRUST_LOGOS.map((brand, idx) => (
+            <div
+              key={brand.name}
+              onMouseEnter={() => handleLogoEnter(idx)}
+              onMouseLeave={() => handleLogoLeave(idx)}
+              className={`trust-logo-item-${idx} relative flex h-9 shrink-0 cursor-pointer items-center justify-center px-1.5 will-change-transform`}
+              title={brand.name}
+            >
+              {/* Muted Gray Base Logo */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={brand.src}
+                alt={brand.name}
+                className={`${brand.heightClass} w-auto object-contain opacity-35 grayscale select-none`}
+                draggable={false}
+              />
+              {/* Full-Color Reveal Layer Swept Left-to-Right via GSAP Diagonal Wave Clip */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={brand.src}
+                alt=""
+                aria-hidden="true"
+                className={`trust-logo-color-${idx} pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 [clip-path:polygon(0%_0%,0%_0%,-18%_100%,0%_100%)] ${brand.heightClass} w-auto object-contain select-none`}
+                draggable={false}
+              />
+            </div>
+          ))}
         </div>
       </div>
     </div>
