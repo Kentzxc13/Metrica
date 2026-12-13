@@ -12,11 +12,14 @@ import {
 } from '@/components/SkeletonShimmer';
 import { LiveStatusDot } from '@/components/LiveStatusDot';
 
+const ARIS_SEEDED_WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
+
 export default function BoardGovernancePage() {
-    const { globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const { auth, globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const isSeededWorkspace = auth.workspace.id === ARIS_SEEDED_WORKSPACE_ID;
     const alreadyVisited = isPageVisited('/governance');
     const [boardMeetings, setBoardMeetings] =
-        useState<BoardMeeting[]>(INITIAL_BOARD_MEETINGS);
+        useState<BoardMeeting[]>(isSeededWorkspace ? INITIAL_BOARD_MEETINGS : []);
 
     const [isLoadingCommitments, setIsLoadingCommitments] = useState(!alreadyVisited);
     const [selectedMeetingId, setSelectedMeetingId] = useState<string>('bm-2');

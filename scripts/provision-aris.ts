@@ -77,6 +77,8 @@ async function main() {
         email_confirm: true,
         user_metadata: {
           full_name: "Aris Vance",
+        },
+        app_metadata: {
           skip_default_workspace: "true",
         },
       }

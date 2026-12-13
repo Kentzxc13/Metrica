@@ -38,7 +38,7 @@ export function AuthSplitShell({ mode, children }: AuthSplitShellProps) {
           <footer className="flex items-center justify-between border-t border-[#F4F4F5] pt-4 text-xs text-[#71717A]">
             <span>
               {isLogin
-                ? "Session encrypted via HTTP-only cookies"
+                ? "Session verified via signed SSR cookies"
                 : "Isolated workspace provisioned on signup"}
             </span>
             <span className="font-mono tabular-nums">
@@ -134,7 +134,7 @@ export function AuthSplitShell({ mode, children }: AuthSplitShellProps) {
                 <div className="mt-5 divide-y divide-[#27272A] border-t border-[#27272A] font-mono text-xs tabular-nums">
                   <div className="flex items-center justify-between py-2.5 text-[#D4D4D8]">
                     <span>auth.session.verified</span>
-                    <span className="text-[#10B981]">HTTP-only cookie</span>
+                    <span className="text-[#10B981]">Signed SSR cookie</span>
                   </div>
                   <div className="flex items-center justify-between py-2.5 text-[#D4D4D8]">
                     <span>rls.workspace.isolation</span>

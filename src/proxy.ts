@@ -13,6 +13,16 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+function withCopiedCookies(
+  source: NextResponse,
+  target: NextResponse
+): NextResponse {
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie);
+  }
+  return target;
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request,
@@ -25,7 +35,14 @@ export async function proxy(request: NextRequest) {
     return applySecurityHeaders(response);
   }
 
+  const isProd = process.env.NODE_ENV === "production";
+
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: isProd,
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -38,7 +55,11 @@ export async function proxy(request: NextRequest) {
           request,
         });
         cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
+          response.cookies.set(name, value, {
+            ...options,
+            sameSite: "lax",
+            secure: isProd,
+          })
         );
       },
     },
@@ -57,7 +78,10 @@ export async function proxy(request: NextRequest) {
     loginUrl.pathname = "/login";
     const fullTarget = `${pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set("next", fullTarget);
-    const redirectResponse = NextResponse.redirect(loginUrl);
+    const redirectResponse = withCopiedCookies(
+      response,
+      NextResponse.redirect(loginUrl)
+    );
     return applySecurityHeaders(redirectResponse);
   }
 
@@ -65,7 +89,10 @@ export async function proxy(request: NextRequest) {
     const dashUrl = request.nextUrl.clone();
     dashUrl.pathname = "/dashboard";
     dashUrl.search = "";
-    const redirectResponse = NextResponse.redirect(dashUrl);
+    const redirectResponse = withCopiedCookies(
+      response,
+      NextResponse.redirect(dashUrl)
+    );
     return applySecurityHeaders(redirectResponse);
   }
 

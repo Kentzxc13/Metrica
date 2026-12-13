@@ -4,11 +4,14 @@ import { supabaseAdmin as supabase } from '@/lib/supabase/admin';
 import {
     parseStripeEvent,
     normalizeStripeToPayment,
-    resolveCompanyFromStripe,
 } from '@/lib/stripe-webhook-helpers';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+function isUuid(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
 
 function createVerificationHash(data: {
     payment_id: string;
@@ -33,16 +36,22 @@ export async function POST(request: NextRequest) {
         const rawBody = await request.text();
         const signature = request.headers.get('stripe-signature');
         const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-        const isStrict = process.env.WEBHOOK_STRICT_MODE === 'true';
 
-        // 1. Parse & Verify Event Signature (Permissive in sandbox unless strict mode is enabled)
-        const parseResult = parseStripeEvent(rawBody, signature, webhookSecret, isStrict);
-
-        if (!parseResult.event) {
-            console.error('[Stripe Webhook] Validation failed:', parseResult.error);
+        if (!webhookSecret || !signature) {
             return NextResponse.json(
-                { success: false, error: parseResult.error || 'Failed to process event' },
-                { status: 400 }
+                { success: false, error: 'Missing webhook signature or configuration' },
+                { status: 401 }
+            );
+        }
+
+        // 1. Always enforce strict cryptographic Stripe HMAC signature verification
+        const parseResult = parseStripeEvent(rawBody, signature, webhookSecret, true);
+
+        if (!parseResult.event || !parseResult.verified) {
+            console.error('[Stripe Webhook] Signature verification failed:', parseResult.error);
+            return NextResponse.json(
+                { success: false, error: 'Invalid webhook signature' },
+                { status: 401 }
             );
         }
 
@@ -58,18 +67,19 @@ export async function POST(request: NextRequest) {
             'charge.refunded',
             'invoice.paid',
             'invoice.payment_failed',
-            'customer.subscription.created',
-            'customer.subscription.deleted',
+            'checkout.session.completed',
         ];
 
         if (!supportedTypes.includes(event.type)) {
-            return NextResponse.json(
-                { received: true, ignored: true, type: event.type },
-                { status: 200 }
-            );
+            return NextResponse.json({
+                success: true,
+                ignored: true,
+                event_type: event.type,
+                message: 'Event type ignored cleanly',
+            });
         }
 
-        // 3. Normalize into Metrica's payment schema
+        // 3. Normalize Event to Metrica Payment Schema
         const normalized = normalizeStripeToPayment(event);
         if (!normalized) {
             return NextResponse.json(
@@ -78,23 +88,41 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // 4. Resolve Dynamic Company
-        const { searchParams } = new URL(request.url);
-        const queryCompanyId = searchParams.get('company_id');
-
-        let targetCompanyId = '00000000-0000-0000-0000-000000000000';
-
-        if (supabase) {
-            const { data: companies } = await supabase
-                .from('companies')
-                .select('id, name');
-
-            targetCompanyId = resolveCompanyFromStripe(
-                event,
-                queryCompanyId,
-                companies || []
+        if (!supabase) {
+            return NextResponse.json(
+                { success: false, error: 'Webhook storage is not configured' },
+                { status: 503 }
             );
         }
+
+        // 4. Strictly require an explicit matching company UUID (never fall back to companies[0])
+        const { searchParams } = new URL(request.url);
+        const requestedCompanyId =
+            searchParams.get('company_id') ||
+            event?.data?.object?.metadata?.company_id ||
+            null;
+
+        if (!requestedCompanyId || !isUuid(requestedCompanyId)) {
+            return NextResponse.json(
+                { success: false, error: 'Valid target company_id is required' },
+                { status: 400 }
+            );
+        }
+
+        const { data: targetCompany } = await supabase
+            .from('companies')
+            .select('id')
+            .eq('id', requestedCompanyId)
+            .maybeSingle();
+
+        if (!targetCompany) {
+            return NextResponse.json(
+                { success: false, error: 'Target company not found' },
+                { status: 404 }
+            );
+        }
+
+        const targetCompanyId = targetCompany.id;
 
         // 5. Generate SHA-256 verification hash
         const verificationHash = createVerificationHash({
@@ -105,66 +133,49 @@ export async function POST(request: NextRequest) {
             payment_timestamp: normalized.payment_timestamp,
         });
 
-        // 6. Insert / Upsert into Supabase payments table
-        if (supabase) {
-            const insertPayload: Record<string, unknown> = {
-                payment_id: normalized.payment_id,
-                company_id: targetCompanyId,
-                amount: normalized.amount,
-                currency: normalized.currency,
-                payment_timestamp: normalized.payment_timestamp,
-                status: normalized.status,
-                customer: normalized.customer,
-                product: normalized.product,
-                raw_payload: normalized.raw_payload,
-                verification_hash: verificationHash,
-            };
+        // 6. Insert idempotently (ignoreDuplicates prevents cross-tenant overwrite via upsert)
+        const insertPayload: Record<string, unknown> = {
+            payment_id: normalized.payment_id,
+            company_id: targetCompanyId,
+            amount: normalized.amount,
+            currency: normalized.currency,
+            payment_timestamp: normalized.payment_timestamp,
+            status: normalized.status,
+            customer: normalized.customer,
+            product: normalized.product,
+            raw_payload: normalized.raw_payload,
+            verification_hash: verificationHash,
+        };
 
-            let { data, error } = await supabase
-                .from('payments')
-                .upsert(insertPayload, { onConflict: 'payment_id' })
-                .select()
-                .single();
+        const { error: insertErr } = await supabase
+            .from('payments')
+            .insert(insertPayload);
 
-            // Fallback without verification_hash if column is missing
-            if (error && (error.code === '42703' || error.message?.includes('verification_hash'))) {
-                delete insertPayload.verification_hash;
-                const retry = await supabase
-                    .from('payments')
-                    .upsert(insertPayload, { onConflict: 'payment_id' })
-                    .select()
-                    .single();
-                data = retry.data;
-                error = retry.error;
+        if (insertErr) {
+            if (insertErr.code === '23505') {
+                return NextResponse.json({
+                    success: true,
+                    idempotent: true,
+                    message: 'Stripe webhook event already processed',
+                    verified: true,
+                });
             }
-
-            if (error) {
-                console.error('[Stripe Webhook] Supabase upsert error:', error);
-                return NextResponse.json(
-                    { success: false, error: error.message },
-                    { status: 500 }
-                );
-            }
-
-            return NextResponse.json({
-                success: true,
-                message: 'Stripe webhook processed successfully',
-                company_id: targetCompanyId,
-                payment: data,
-                verified: parseResult.verified,
-            });
+            console.error('[Stripe Webhook] Supabase insert error:', insertErr.code);
+            return NextResponse.json(
+                { success: false, error: 'Failed to persist webhook event' },
+                { status: 500 }
+            );
         }
 
         return NextResponse.json({
             success: true,
-            message: 'Stripe webhook received (offline mode)',
-            normalized,
+            message: 'Stripe webhook processed successfully',
+            verified: true,
         });
     } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : 'Internal server error';
         console.error('[Stripe Webhook] Server error:', err);
         return NextResponse.json(
-            { success: false, error: errorMessage },
+            { success: false, error: 'Internal server error' },
             { status: 500 }
         );
     }

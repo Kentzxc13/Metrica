@@ -7,8 +7,11 @@ import { DataPipeline } from '@/types/pipeline';
 import LiveStatusDot from '@/components/LiveStatusDot';
 import { PipelinesTableSkeleton, CurlQuickstartSkeleton } from '@/components/SkeletonShimmer';
 
+const ARIS_SEEDED_WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
+
 export default function IntegrationsPage() {
-    const { globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const { auth, globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const isSeededWorkspace = auth.workspace.id === ARIS_SEEDED_WORKSPACE_ID;
     const alreadyVisited = isPageVisited('/integrations');
     const [isLoading, setIsLoading] = useState(!alreadyVisited);
 
@@ -21,20 +24,22 @@ export default function IntegrationsPage() {
             return () => clearTimeout(timer);
         }
     }, [alreadyVisited, markPageVisited]);
-    // Maintain each pipeline with an internal seconds elapsed counter
+    // Maintain each pipeline with an internal seconds elapsed counter (seeded demos scoped strictly to Aris's workspace)
     const [pipelines, setPipelines] = useState<(DataPipeline & { secondsElapsed: number })[]>(() =>
-        INITIAL_DATA_PIPELINES.map(p => {
-            let initialSec = 2;
-            if (p.lastPayloadSynced.includes('s ago')) {
-                initialSec = parseInt(p.lastPayloadSynced) || 2;
-            } else if (p.lastPayloadSynced.includes('m ago')) {
-                initialSec = (parseInt(p.lastPayloadSynced) || 14) * 60;
-            }
-            return {
-                ...p,
-                secondsElapsed: initialSec,
-            };
-        })
+        isSeededWorkspace
+            ? INITIAL_DATA_PIPELINES.map(p => {
+                let initialSec = 2;
+                if (p.lastPayloadSynced.includes('s ago')) {
+                    initialSec = parseInt(p.lastPayloadSynced) || 2;
+                } else if (p.lastPayloadSynced.includes('m ago')) {
+                    initialSec = (parseInt(p.lastPayloadSynced) || 14) * 60;
+                }
+                return {
+                    ...p,
+                    secondsElapsed: initialSec,
+                };
+            })
+            : []
     );
     const [filterProtocol, setFilterProtocol] = useState<string>('All');
     const [pingingId, setPingingId] = useState<string | null>(null);

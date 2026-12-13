@@ -12,7 +12,14 @@ export async function createSupabaseServerClient() {
     );
   }
 
+  const isProd = process.env.NODE_ENV === "production";
+
   return createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: isProd,
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -20,7 +27,11 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
+            cookieStore.set(name, value, {
+              ...options,
+              sameSite: "lax",
+              secure: isProd,
+            })
           );
         } catch {
           // Server Components cannot mutate cookies directly; src/proxy.ts refreshes them.

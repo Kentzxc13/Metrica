@@ -35,24 +35,26 @@ export async function POST(request: NextRequest) {
     const { fullName, roleTitle, workspaceName, company } = parsed.data;
     const initials = deriveUserInitials(fullName);
 
-    // 1. Update caller's own profile (RLS enforces id = auth.uid())
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({
-        full_name: fullName,
-        role_title: roleTitle,
-        avatar_initials: initials,
-        onboarding_completed: true,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", ctx.user.id);
-
-    if (profileError) {
-      console.error("[Onboarding POST] Profile update error:", profileError.message);
-      return NextResponse.json(
-        { success: false, error: "Failed to save profile settings." },
-        { status: 500 }
-      );
+    // 1. Validate optional first company BEFORE mutating profile/onboarding status (atomic safety)
+    let validatedCompanyData = null;
+    if (company && company.name.trim().length >= 2) {
+      const validatedCompany = parseCreateCompanyInput({
+        name: company.name,
+        sector: company.sector,
+        stage: company.stage || "Seed",
+        websiteDomain: company.websiteDomain,
+        logoUrl: company.logoUrl,
+        logoTone: company.logoTone,
+        initials: company.initials,
+        logoMode: "auto",
+      });
+      if (!validatedCompany.success) {
+        return NextResponse.json(
+          { success: false, error: validatedCompany.error },
+          { status: 400 }
+        );
+      }
+      validatedCompanyData = validatedCompany.data;
     }
 
     // 2. Rename caller's owned workspace (RLS enforces owner role)
@@ -74,28 +76,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 3. Optionally register first portfolio company if provided
+    // 3. Optionally insert first portfolio company before completing onboarding
     let createdCompanyId: string | null = null;
-    if (company && company.name.trim().length >= 2) {
-      const validatedCompany = parseCreateCompanyInput({
-        name: company.name,
-        sector: company.sector,
-        stage: company.stage || "Seed",
-        websiteDomain: company.websiteDomain,
-        logoUrl: company.logoUrl,
-        logoTone: company.logoTone,
-        initials: company.initials,
-        logoMode: company.logoUrl ? "auto" : "auto",
-      });
-
-      if (!validatedCompany.success) {
-        return NextResponse.json(
-          { success: false, error: validatedCompany.error },
-          { status: 400 }
-        );
-      }
-
-      const v = validatedCompany.data;
+    if (validatedCompanyData) {
+      const v = validatedCompanyData;
       const { data: compRow, error: compErr } = await supabase
         .from("companies")
         .insert({
@@ -122,6 +106,26 @@ export async function POST(request: NextRequest) {
         );
       }
       createdCompanyId = compRow?.id ?? null;
+    }
+
+    // 4. Mark onboarding completed only after workspace & optional company succeed
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .update({
+        full_name: fullName,
+        role_title: roleTitle,
+        avatar_initials: initials,
+        onboarding_completed: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", ctx.user.id);
+
+    if (profileError) {
+      console.error("[Onboarding POST] Profile update error:", profileError.message);
+      return NextResponse.json(
+        { success: false, error: "Failed to save profile settings." },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({

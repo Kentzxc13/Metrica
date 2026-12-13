@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Mode B: Existing Company Lookup Evaluation (Backward Compatibility)
+        // Mode B: Existing Company Lookup Evaluation (Strictly Workspace-Scoped)
         if (targetCompanyId) {
             let companyRecord: any = null;
 
@@ -167,25 +167,34 @@ export async function POST(request: NextRequest) {
                             .from('companies')
                             .select('id, name, type, initial, ai_tier, ai_rationale, high_churn_warning')
                             .eq('id', targetCompanyId)
-                            .single();
+                            .eq('workspace_id', ctx.workspace.id)
+                            .maybeSingle();
                         companyRecord = data;
                     } else {
                         const { data: comps } = await supabase
                             .from('companies')
-                            .select('id, name, type, initial, ai_tier, ai_rationale, high_churn_warning');
+                            .select('id, name, type, initial, ai_tier, ai_rationale, high_churn_warning')
+                            .eq('workspace_id', ctx.workspace.id);
 
                         if (comps) {
                             const reqKey = normalizeCompanyKey(targetCompanyId);
-                            companyRecord = comps.find((c: any) => normalizeCompanyKey(c.name) === reqKey) || comps[0];
+                            companyRecord = comps.find((c: any) => normalizeCompanyKey(c.name) === reqKey) ?? null;
                         }
                     }
                 } catch (dbErr) {
-                    console.warn('Supabase company evaluation lookup error:', dbErr);
+                    console.error('Supabase company evaluation lookup error:', dbErr);
                 }
             }
 
-            const compName = companyRecord?.name || 'CloudNest Inc.';
-            const rawTier = companyRecord?.ai_tier || 'Outperforming';
+            if (!companyRecord) {
+                return NextResponse.json(
+                    { success: false, error: 'Company not found in workspace' },
+                    { status: 404 }
+                );
+            }
+
+            const compName = companyRecord.name;
+            const rawTier = companyRecord.ai_tier || 'Moderate';
             const aiTier: 'Outperforming' | 'Moderate' | 'At Risk' =
                 rawTier.toLowerCase().includes('risk') ? 'At Risk' :
                 rawTier.toLowerCase().includes('outperform') ? 'Outperforming' : 'Moderate';
@@ -302,8 +311,9 @@ export async function GET() {
             prospects,
         });
     } catch (err: any) {
+        console.error('[Evaluate GET] Unexpected error:', err);
         return NextResponse.json(
-            { success: false, error: err.message || 'Internal server error' },
+            { success: false, error: 'Internal server error' },
             { status: 500 }
         );
     }

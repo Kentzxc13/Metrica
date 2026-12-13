@@ -256,6 +256,7 @@ export function DashboardProvider({
     setTransactions([]);
     setAlerts([]);
     setMessages([]);
+    supabaseBrowser.removeAllChannels();
     if (typeof window !== "undefined") {
       try {
         purgeMetricaClientStorage(localStorage, { preserveWelcomeSeen: true });
@@ -338,7 +339,7 @@ export function DashboardProvider({
 
   useEffect(() => {
     refreshCompanies();
-  }, [refreshCompanies]);
+  }, [auth.workspace.id, refreshCompanies]);
 
   const addCompanyToState = useCallback(
     (company: Company) => {

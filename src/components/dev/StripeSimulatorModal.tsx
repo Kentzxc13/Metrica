@@ -103,15 +103,18 @@ export function StripeSimulatorModal({ isOpen, onClose, onSuccess }: StripeSimul
                 },
             };
 
-            const endpointUrl = targetCompany?.id 
-                ? `/api/webhooks/stripe?company_id=${encodeURIComponent(targetCompany.id)}`
-                : '/api/webhooks/stripe';
+            if (!targetCompany?.id) {
+                setLastResponse({ success: false, error: 'Add a portfolio company first before simulating webhook events.' });
+                setIsSubmitting(false);
+                return;
+            }
+
+            const endpointUrl = `/api/webhooks/stripe/simulate?company_id=${encodeURIComponent(targetCompany.id)}`;
 
             const res = await fetch(endpointUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'stripe-signature': `t=${Math.floor(Date.now() / 1000)},v1=simulated_signature_sandbox`,
                 },
                 body: JSON.stringify(stripePayload),
             });

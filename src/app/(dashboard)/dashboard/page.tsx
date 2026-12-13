@@ -47,7 +47,7 @@ export default function DashboardOverviewPage() {
 }
 
 function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Company }) {
-  const { showActionToast, transactions, addTransaction, isPageVisited, markPageVisited } = useDashboard();
+  const { auth, showActionToast, transactions, addTransaction, isPageVisited, markPageVisited } = useDashboard();
   const alreadyVisited = isPageVisited('/');
 
   interface DashboardSummary {
@@ -726,18 +726,11 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
       >
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <span>Welcome back, Aris</span>
-                <span
-              className="animate-wave inline-block origin-[70%_70%] select-none cursor-default"
-              role="img"
-              aria-label="waving hand"
-            >
-              👋
-            </span>
+            <span>{currentCompany.name} Overview</span>
             <LiveStatusDot status={socketStatus} isLoading={isDashboardLoading} size={9} />
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Portfolio performance &amp; real-time operational telemetry
+            {auth.workspace.name} — Portfolio performance &amp; real-time operational telemetry
           </p>
         </div>
         <div className="flex items-center gap-2.5">

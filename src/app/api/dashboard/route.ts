@@ -151,42 +151,46 @@ export async function GET(request: NextRequest) {
                             { status: 200 }
                         );
                     }
+                    return NextResponse.json(
+                        {
+                            success: true,
+                            company: {
+                                id: company.id,
+                                name: company.name,
+                                type: company.type,
+                                initial: company.initial,
+                            },
+                            summary: {
+                                metricDate: new Date().toISOString().slice(0, 10),
+                                revenue: 0,
+                                paymentCount: 0,
+                                customerCount: 0,
+                                churnCount: 0,
+                                status: 'Idle',
+                                revenueGrowth: 0,
+                                paymentGrowth: 0,
+                                customerGrowth: 0,
+                                churnGrowth: 0,
+                                conversionRate: '0.0%',
+                                conversionGrowth: 0,
+                            },
+                            history: [],
+                        },
+                        { status: 200 }
+                    );
                 }
             } catch (dbErr) {
-                console.warn('Dashboard API Supabase query skipped:', dbErr);
+                console.error('Dashboard API Supabase query error:', dbErr);
+                return NextResponse.json(
+                    { success: false, error: 'Failed to load dashboard telemetry' },
+                    { status: 500 }
+                );
             }
         }
 
-        // Fallback response for offline or non-seeded company
-        const fallbackCompanyName = companyId.replace(/^c[-_]/, '').replace(/[-_]/g, ' ');
-        const capName = fallbackCompanyName.charAt(0).toUpperCase() + fallbackCompanyName.slice(1);
         return NextResponse.json(
-            {
-                success: true,
-                source: 'fallback',
-                company: {
-                    id: companyId,
-                    name: capName,
-                    type: 'Enterprise SaaS',
-                    initial: capName.slice(0, 2).toUpperCase(),
-                },
-                summary: {
-                    metricDate: new Date().toISOString().slice(0, 10),
-                    revenue: 54798,
-                    paymentCount: 251,
-                    customerCount: 206,
-                    churnCount: 5,
-                    status: 'Live',
-                    revenueGrowth: 2.67,
-                    paymentGrowth: -2.71,
-                    customerGrowth: -2.83,
-                    churnGrowth: 0,
-                    conversionRate: '5.8%',
-                    conversionGrowth: -2.71,
-                },
-                history: [],
-            },
-            { status: 200 }
+            { success: false, error: 'Company not found in workspace' },
+            { status: 404 }
         );
     } catch {
         return NextResponse.json(

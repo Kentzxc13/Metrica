@@ -262,7 +262,8 @@ export async function POST(request: NextRequest) {
                     const { data: companies, error: companyLookupError } =
                         await supabase
                             .from('companies')
-                            .select('id, name');
+                            .select('id, name')
+                            .eq('workspace_id', ctx.workspace.id);
 
                     if (!companyLookupError && companies) {
                         const requestedKey = normalizeCompanyKey(body.company_id);
@@ -270,12 +271,28 @@ export async function POST(request: NextRequest) {
                             (company: { id: string; name: string }) =>
                                 normalizeCompanyKey(company.name) === requestedKey
                         );
-                        if (matchedCompany) {
-                            companyUuid = matchedCompany.id;
-                        } else if (companies.length > 0) {
-                            companyUuid = companies[0].id;
+                        if (!matchedCompany) {
+                            return NextResponse.json(
+                                { success: false, error: 'Company not found in workspace' },
+                                { status: 404 }
+                            );
                         }
+                        companyUuid = matchedCompany.id;
                     }
+                } else {
+                    const { data: ownedCompany } = await supabase
+                        .from('companies')
+                        .select('id')
+                        .eq('id', body.company_id)
+                        .eq('workspace_id', ctx.workspace.id)
+                        .maybeSingle();
+                    if (!ownedCompany) {
+                        return NextResponse.json(
+                            { success: false, error: 'Company not found in workspace' },
+                            { status: 404 }
+                        );
+                    }
+                    companyUuid = ownedCompany.id;
                 }
 
                 // 2b. Generate SHA-256 verification hash
@@ -333,7 +350,7 @@ export async function POST(request: NextRequest) {
                     }
                     console.warn('Supabase insert warning:', error.message);
                 } else if (data) {
-                    inMemoryProcessedIds.add(normalizedPaymentId);
+                    inMemoryProcessedIds.add(scopedIdempotencyKey);
 
                     // 4. Update metric rollup & Handle TC-03 / BUG-001 Delayed status
                     if (paymentStatus === 'PROCESSED') {
@@ -476,22 +493,33 @@ export async function DELETE(request: NextRequest) {
 
         const normalizedId = id.replace(/^#/, '').trim();
 
-        // 1. Delete via RLS-enforced SSR client (parameterized, no PostgREST filter injection)
+        // 1. Delete via RLS-enforced SSR client and verify an owned row was actually removed
         if (supabase) {
-            try {
-                if (isUuid(normalizedId)) {
-                    await supabase
-                        .from('payments')
-                        .delete()
-                        .eq('id', normalizedId);
-                } else {
-                    await supabase
-                        .from('payments')
-                        .delete()
-                        .in('payment_id', [normalizedId, `#${normalizedId}`]);
-                }
-            } catch (dbErr) {
-                console.warn('Supabase delete skipped:', dbErr);
+            const deleteResult = isUuid(normalizedId)
+                ? await supabase
+                    .from('payments')
+                    .delete()
+                    .eq('id', normalizedId)
+                    .select('id')
+                : await supabase
+                    .from('payments')
+                    .delete()
+                    .in('payment_id', [normalizedId, `#${normalizedId}`])
+                    .select('id');
+
+            if (deleteResult.error) {
+                console.error('Supabase payment delete failed:', deleteResult.error.code);
+                return NextResponse.json(
+                    { success: false, error: 'Failed to delete payment event' },
+                    { status: 500 }
+                );
+            }
+
+            if (!deleteResult.data || deleteResult.data.length === 0) {
+                return NextResponse.json(
+                    { success: false, error: 'Payment event not found' },
+                    { status: 404 }
+                );
             }
         }
 
@@ -515,10 +543,11 @@ export async function DELETE(request: NextRequest) {
             deleted_id: normalizedId,
         });
     } catch (err) {
+        console.error('[Payments] Request error:', err);
         return NextResponse.json(
             {
                 success: false,
-                error: err instanceof Error ? err.message : 'Invalid delete request',
+                error: 'Invalid request payload',
             },
             { status: 400 }
         );

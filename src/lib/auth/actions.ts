@@ -20,9 +20,15 @@ export interface AuthActionState {
 
 async function getClientIp(): Promise<string> {
   const h = await headers();
+  const realIp = h.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = h.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return h.get("x-real-ip") || "unknown";
+  if (forwarded) {
+    // Prefer rightmost proxy-appended hop rather than spoofable leftmost header
+    const parts = forwarded.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  return "unknown";
 }
 
 async function getRequestOrigin(): Promise<string> {
@@ -55,13 +61,18 @@ export async function loginAction(
   }
 
   const ip = await getClientIp();
-  const rate = checkAuthRateLimit(`login:${ip}:${parsed.data.email}`, {
+  const ipRate = checkAuthRateLimit(`login:ip:${ip}`, {
+    limit: 20,
+    windowMs: 15 * 60 * 1000,
+  });
+  const acctRate = checkAuthRateLimit(`login:acct:${parsed.data.email}`, {
     limit: 10,
     windowMs: 15 * 60 * 1000,
   });
-  if (!rate.allowed) {
+  if (!ipRate.allowed || !acctRate.allowed) {
+    const wait = Math.max(ipRate.retryAfterSeconds, acctRate.retryAfterSeconds);
     return {
-      error: `Too many sign-in attempts. Try again in ${rate.retryAfterSeconds} seconds.`,
+      error: `Too many sign-in attempts. Try again in ${wait} seconds.`,
     };
   }
 
@@ -113,13 +124,18 @@ export async function signupAction(
   }
 
   const ip = await getClientIp();
-  const rate = checkAuthRateLimit(`signup:${ip}:${parsed.data.email}`, {
+  const ipRate = checkAuthRateLimit(`signup:ip:${ip}`, {
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  const acctRate = checkAuthRateLimit(`signup:acct:${parsed.data.email}`, {
     limit: 6,
     windowMs: 15 * 60 * 1000,
   });
-  if (!rate.allowed) {
+  if (!ipRate.allowed || !acctRate.allowed) {
+    const wait = Math.max(ipRate.retryAfterSeconds, acctRate.retryAfterSeconds);
     return {
-      error: `Too many registration attempts. Try again in ${rate.retryAfterSeconds} seconds.`,
+      error: `Too many registration attempts. Try again in ${wait} seconds.`,
     };
   }
 
@@ -139,13 +155,9 @@ export async function signupAction(
 
   if (error) {
     console.error("[Metrica Auth] Signup error:", error.message);
-    if (error.message.toLowerCase().includes("already registered")) {
-      return {
-        error: "Unable to create account with this email. Try signing in instead.",
-      };
-    }
+    // Uniform response prevents account enumeration across registered vs new emails
     return {
-      error: "Could not create your workspace right now. Please try again.",
+      error: "Could not complete registration. Check your details or sign in if you already have an account.",
     };
   }
 

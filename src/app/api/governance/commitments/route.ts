@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     try {
         const auth = await requireWorkspaceContext({ requireWrite: true });
         if (auth.errorResponse) return auth.errorResponse;
-        const { supabase } = auth;
+        const { supabase, ctx } = auth;
 
         let body: any;
 
@@ -84,17 +84,17 @@ export async function POST(request: NextRequest) {
                 .from('companies')
                 .select('id, name, initial')
                 .eq('id', companyId)
+                .eq('workspace_id', ctx.workspace.id)
                 .maybeSingle();
 
             if (!compByIdError && compById) {
                 company = compById;
             }
-        }
-
-        if (!company) {
+        } else {
             const { data: companies, error: listError } = await supabase
                 .from('companies')
-                .select('id, name, initial');
+                .select('id, name, initial')
+                .eq('workspace_id', ctx.workspace.id);
 
             if (listError) {
                 console.error('Company list error:', listError);
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
                     (c: { id: string; name: string }) =>
                         normalizeCompanyKey(c.name) === reqKey ||
                         normalizeCompanyKey(c.id) === reqKey
-                ) ?? companies[0]; // Graceful fallback to first company if available
+                ) ?? null;
             }
         }
 

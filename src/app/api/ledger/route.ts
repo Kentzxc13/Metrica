@@ -128,6 +128,12 @@ export async function GET(request: Request) {
             .limit(limit);
 
         if (companyId) {
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(companyId)) {
+                return NextResponse.json(
+                    { error: 'Invalid company_id format' },
+                    { status: 400 }
+                );
+            }
             query = query.eq('company_id', companyId);
         }
 
@@ -139,7 +145,6 @@ export async function GET(request: Request) {
             return NextResponse.json(
                 {
                     error: 'Failed to load ledger events',
-                    details: error.message,
                 },
                 { status: 500 }
             );

@@ -17,5 +17,9 @@ export default async function DashboardGroupLayout({
     redirect("/onboarding");
   }
 
-  return <DashboardShell initialAuth={auth}>{children}</DashboardShell>;
+  return (
+    <DashboardShell key={`${auth.user.id}:${auth.workspace.id}`} initialAuth={auth}>
+      {children}
+    </DashboardShell>
+  );
 }
