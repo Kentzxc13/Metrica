@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -55,6 +55,10 @@ function createVerificationHash(data: {
 
 export async function GET(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
+
         const { searchParams } = new URL(request.url);
         const companyIdParam = searchParams.get('company_id');
 
@@ -72,7 +76,8 @@ export async function GET(request: NextRequest) {
                 if (!isUuid(companyIdParam)) {
                     const { data: companies } = await supabase
                         .from('companies')
-                        .select('id, name, type, initial');
+                        .select('id, name, type, initial')
+                        .eq('workspace_id', ctx.workspace.id);
 
                     if (companies) {
                         const requestedKey = normalizeCompanyKey(companyIdParam);
@@ -82,6 +87,8 @@ export async function GET(request: NextRequest) {
                         if (matched) {
                             targetCompanyUuid = matched.id;
                             resolvedCompany = matched;
+                        } else {
+                            return NextResponse.json({ success: true, count: 0, transactions: [], company: null });
                         }
                     }
                 } else {
@@ -89,8 +96,12 @@ export async function GET(request: NextRequest) {
                         .from('companies')
                         .select('id, name, type, initial')
                         .eq('id', targetCompanyUuid)
+                        .eq('workspace_id', ctx.workspace.id)
                         .maybeSingle();
-                    if (comp) resolvedCompany = comp;
+                    if (!comp) {
+                        return NextResponse.json({ success: true, count: 0, transactions: [], company: null });
+                    }
+                    resolvedCompany = comp;
                 }
 
                 query = query.eq('company_id', targetCompanyUuid);
@@ -147,29 +158,33 @@ export async function GET(request: NextRequest) {
         return NextResponse.json(
             {
                 success: true,
-                source: 'in-memory',
-                events: inMemoryTransactionsList,
-                transactions: inMemoryTransactionsList,
-                count: inMemoryTransactionsList.length,
+                source: 'supabase',
+                events: [],
+                transactions: [],
+                count: 0,
             },
             { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
         );
     } catch {
         return NextResponse.json(
             {
-                success: true,
-                source: 'fallback',
-                events: inMemoryTransactionsList,
-                transactions: inMemoryTransactionsList,
-                count: inMemoryTransactionsList.length,
+                success: false,
+                error: 'Failed to load payments',
+                events: [],
+                transactions: [],
+                count: 0,
             },
-            { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+            { status: 500, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
         );
     }
 }
 
 export async function POST(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
+
         const body = (await request.json()) as PaymentRequest;
 
         if (!body.payment_id || typeof body.payment_id !== 'string') {
@@ -180,9 +195,10 @@ export async function POST(request: NextRequest) {
         }
 
         const normalizedPaymentId = body.payment_id.replace(/^#/, '').trim();
+        const scopedIdempotencyKey = `${ctx.workspace.id}:${normalizedPaymentId}`;
 
         // Idempotency Engine check (TC-01): prevent exact duplicate event ID / code processing
-        if (inMemoryProcessedIds.has(normalizedPaymentId)) {
+        if (inMemoryProcessedIds.has(scopedIdempotencyKey)) {
             return NextResponse.json(
                 {
                     success: false,
@@ -401,7 +417,7 @@ export async function POST(request: NextRequest) {
                         relativeTime: 'Just now',
                         verification_hash: verificationHash,
                     };
-                    inMemoryTransactionsList.unshift(formattedSavedTx);
+                    inMemoryProcessedIds.add(scopedIdempotencyKey);
 
                     return NextResponse.json(
                         {
@@ -414,48 +430,17 @@ export async function POST(request: NextRequest) {
                     );
                 }
             } catch (dbErr) {
-                console.warn('Supabase connection skipped, falling back to in-memory response:', dbErr);
+                console.error('Supabase payment insert failed:', dbErr);
+                return NextResponse.json(
+                    { success: false, error: 'Failed to record payment event.' },
+                    { status: 500 }
+                );
             }
         }
 
-        // Fallback in-memory response when Supabase is offline or not yet connected
-        inMemoryProcessedIds.add(normalizedPaymentId);
-        const verificationHash = createVerificationHash({
-            payment_id: body.payment_id,
-            company_id: companyUuid,
-            amount: body.amount,
-            currency,
-            payment_timestamp: body.payment_timestamp,
-        });
-
-        const fallbackPayment = {
-            id: `pay_${Date.now()}`,
-            code,
-            payment_id: body.payment_id,
-            company_id: companyUuid,
-            amount: body.amount,
-            currency,
-            payment_timestamp: body.payment_timestamp,
-            received_at: new Date().toISOString(),
-            status: statusNormalized,
-            customer: body.customer ?? 'New Customer',
-            product: body.product ?? 'Standard SaaS License',
-            totalRevenue: `$${Number(body.amount).toLocaleString()}`,
-            timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }),
-            relativeTime: 'Just now',
-            verification_hash: verificationHash,
-        };
-
-        inMemoryTransactionsList.unshift(fallbackPayment);
-
         return NextResponse.json(
-            {
-                success: true,
-                payment: fallbackPayment,
-                transaction: fallbackPayment,
-                verification_hash: verificationHash,
-            },
-            { status: 201 }
+            { success: false, error: 'Unable to record payment for the specified company.' },
+            { status: 403 }
         );
     } catch (err) {
         return NextResponse.json(
@@ -470,6 +455,10 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
+
         const { searchParams } = new URL(request.url);
         let id = searchParams.get('id') || searchParams.get('payment_id');
 
@@ -487,7 +476,7 @@ export async function DELETE(request: NextRequest) {
 
         const normalizedId = id.replace(/^#/, '').trim();
 
-        // 1. Delete from Supabase if connected
+        // 1. Delete via RLS-enforced SSR client (parameterized, no PostgREST filter injection)
         if (supabase) {
             try {
                 if (isUuid(normalizedId)) {
@@ -499,16 +488,16 @@ export async function DELETE(request: NextRequest) {
                     await supabase
                         .from('payments')
                         .delete()
-                        .or(`payment_id.eq.${normalizedId},payment_id.eq.#${normalizedId}`);
+                        .in('payment_id', [normalizedId, `#${normalizedId}`]);
                 }
             } catch (dbErr) {
                 console.warn('Supabase delete skipped:', dbErr);
             }
         }
 
-        // 2. Remove from in-memory cache & idempotency set
-        inMemoryProcessedIds.delete(normalizedId);
-        inMemoryProcessedIds.delete(`evt_${normalizedId}`);
+        // 2. Remove from workspace-scoped idempotency set
+        inMemoryProcessedIds.delete(`${ctx.workspace.id}:${normalizedId}`);
+        inMemoryProcessedIds.delete(`${ctx.workspace.id}:evt_${normalizedId}`);
 
         const index = inMemoryTransactionsList.findIndex(
             (t) =>

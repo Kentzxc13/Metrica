@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 function isUuid(value: string): boolean {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
@@ -14,15 +14,9 @@ function normalizeCompanyKey(value: string): string {
 
 export async function POST(request: NextRequest) {
     try {
-        if (!supabase) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: 'Supabase client is not initialized',
-                },
-                { status: 500 }
-            );
-        }
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase } = auth;
 
         let body: any;
 

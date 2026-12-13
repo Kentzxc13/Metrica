@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 type RouteContext = {
     params: Promise<{
@@ -16,6 +16,10 @@ export async function PATCH(
     context: RouteContext
 ) {
     try {
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase } = auth;
+
         const { id } = await context.params;
 
         if (!id) {
@@ -25,16 +29,6 @@ export async function PATCH(
                     error: 'Commitment ID is required',
                 },
                 { status: 400 }
-            );
-        }
-
-        if (!supabase) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: 'Supabase client is not initialized',
-                },
-                { status: 500 }
             );
         }
 

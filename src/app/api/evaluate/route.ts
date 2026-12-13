@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -30,6 +30,10 @@ function normalizeCompanyKey(value: string): string {
 
 export async function POST(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
+
         const body = (await request.json()) as ProspectEvaluateRequest;
 
         // Check if evaluating an existing company by ID
@@ -88,17 +92,15 @@ export async function POST(request: NextRequest) {
 
                     const { data: insertedComp } = await supabase
                         .from('companies')
-                        .upsert(
-                            {
-                                name,
-                                initial: initials,
-                                type: 'Enterprise SaaS',
-                                ai_tier: aiTier,
-                                ai_rationale: aiRationale,
-                                high_churn_warning: highChurnWarning,
-                            },
-                            { onConflict: 'name' }
-                        )
+                        .insert({
+                            workspace_id: ctx.workspace.id,
+                            name,
+                            initial: initials,
+                            type: 'Enterprise SaaS',
+                            ai_tier: aiTier,
+                            ai_rationale: aiRationale,
+                            high_churn_warning: highChurnWarning,
+                        })
                         .select('id')
                         .single();
 
@@ -236,21 +238,20 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
     try {
-        if (!supabase) {
-            return NextResponse.json(
-                { success: false, error: 'Supabase client is not initialized' },
-                { status: 500 }
-            );
-        }
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
 
         const { data: dbCompanies, error } = await supabase
             .from('companies')
             .select('*')
+            .eq('workspace_id', ctx.workspace.id)
             .order('created_at', { ascending: false });
 
         if (error) {
+            console.error('[Evaluate GET] Query error:', error.message);
             return NextResponse.json(
-                { success: false, error: error.message },
+                { success: false, error: 'Failed to load screening prospects.' },
                 { status: 500 }
             );
         }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 const slugify = (value: string) =>
     value
@@ -23,17 +23,9 @@ const formatMoney = (value: number | null | undefined) => {
 
 export async function GET(request: Request) {
     try {
-        const db = supabase;
-
-        if (!db) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    error: 'Supabase client is not available',
-                },
-                { status: 500 }
-            );
-        }
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
+        const db = auth.supabase;
 
         const { searchParams } = new URL(request.url);
         const companyId = searchParams.get('company_id');

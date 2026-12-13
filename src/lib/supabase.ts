@@ -1,8 +1,6 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-export const supabase: SupabaseClient | null = (supabaseUrl && supabaseServiceRoleKey)
-    ? createClient(supabaseUrl, supabaseServiceRoleKey)
-    : null;
+/**
+ * @deprecated Do not use for user-facing routes.
+ * - Use `@/lib/supabase/server` (`createSupabaseServerClient`) with `requireWorkspaceContext()` for user-scoped RLS queries.
+ * - Use `@/lib/supabase/admin` (`supabaseAdmin`) strictly for webhook/admin contexts.
+ */
+export { createSupabaseServerClient } from "@/lib/supabase/server";

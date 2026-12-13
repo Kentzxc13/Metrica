@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 export async function POST(request: Request) {
     try {
+        const auth = await requireWorkspaceContext({ requireWrite: true });
+        if (auth.errorResponse) return auth.errorResponse;
+        const db = auth.supabase;
+
         const body = await request.json();
         const eventId = body?.event_id;
 
@@ -15,17 +19,6 @@ export async function POST(request: Request) {
                 { status: 400 }
             );
         }
-const db = supabase;
-
-if (!db) {
-    return NextResponse.json(
-        {
-            success: false,
-            error: 'Supabase client is not available',
-        },
-        { status: 500 }
-    );
-}
 
 const { data: payment, error } = await db
     .from('payments')

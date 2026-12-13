@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
         let body: any = {};
         try {
             body = await request.json();

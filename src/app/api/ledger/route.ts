@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 function formatStatus(status: string | null) {
     switch (status?.toUpperCase()) {
@@ -91,6 +91,10 @@ function formatAmount(amount: number, currency: string | null) {
 
 export async function GET(request: Request) {
     try {
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
+        const db = auth.supabase;
+
         const { searchParams } = new URL(request.url);
 
         const companyId = searchParams.get('company_id');
@@ -100,17 +104,6 @@ export async function GET(request: Request) {
             Math.max(Number.isFinite(limitParam) ? limitParam : 100, 1),
             500
         );
-
-        const db = supabase;
-
-        if (!db) {
-            return NextResponse.json(
-                {
-                    error: 'Supabase client is not available',
-                },
-                { status: 500 }
-            );
-        }
 
         let query = db
             .from('payments')

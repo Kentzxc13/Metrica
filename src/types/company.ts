@@ -3,6 +3,10 @@ export interface Company {
     name: string;
     initial: string;
     type: string;
+    stage?: string | null;
+    websiteDomain?: string | null;
+    logoUrl?: string | null;
+    logoTone?: string | null;
     revenue: string;
     revenueGrowth: string;
     orders: string;

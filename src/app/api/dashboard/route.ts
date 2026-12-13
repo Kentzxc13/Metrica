@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { requireWorkspaceContext } from '@/lib/auth/context';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -45,6 +45,10 @@ function calculateGrowth(current: number, previous: number): number {
 
 export async function GET(request: NextRequest) {
     try {
+        const auth = await requireWorkspaceContext();
+        if (auth.errorResponse) return auth.errorResponse;
+        const { supabase, ctx } = auth;
+
         const { searchParams } = new URL(request.url);
         const companyId = searchParams.get('company_id');
 
@@ -64,13 +68,15 @@ export async function GET(request: NextRequest) {
                         .from('companies')
                         .select('id, name, type, initial')
                         .eq('id', companyId)
+                        .eq('workspace_id', ctx.workspace.id)
                         .maybeSingle();
 
                     if (data) company = data as CompanyRecord;
                 } else {
                     const { data: companies } = await supabase
                         .from('companies')
-                        .select('id, name, type, initial');
+                        .select('id, name, type, initial')
+                        .eq('workspace_id', ctx.workspace.id);
 
                     if (companies) {
                         const reqKey = normalizeCompanyKey(companyId);
