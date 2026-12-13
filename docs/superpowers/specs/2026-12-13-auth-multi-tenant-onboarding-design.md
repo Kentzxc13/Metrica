@@ -53,8 +53,13 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
    - `created_at timestamptz NOT NULL DEFAULT now()`
    - `PRIMARY KEY (workspace_id, user_id)`
 
-### 2.2 Anchoring Portfolio Data
+### 2.2 Anchoring Portfolio Data & Company Identity Columns
 - Add `workspace_id uuid REFERENCES public.workspaces(id) ON DELETE CASCADE` to `public.companies`.
+- Add optional company identity metadata columns to `public.companies`:
+  - `website_domain text` (sanitized hostname only, e.g. `paypal.com`)
+  - `logo_url text` (allowlisted local `/logos/*` path, validated public favicon/storage URL, or `NULL` to render the monogram)
+  - `logo_tone text NOT NULL DEFAULT '#09090B'` (allowlisted Venture Precision hex tone for monogram fallback)
+  - `stage text NOT NULL DEFAULT 'Seed'` (`Pre-Seed`, `Seed`, `Series A`, `Series B+`, `Growth / Public`)
 - Create index `idx_companies_workspace_id ON public.companies(workspace_id)`.
 - Seed deterministic workspace `"Metrica Syndicate Fund IV"` (`id = '11111111-1111-4111-8111-111111111111'`, `slug = 'metrica-syndicate-fund-iv'`), backfill `workspace_id` on all 8 existing `companies` rows, then enforce `ALTER TABLE public.companies ALTER COLUMN workspace_id SET NOT NULL`.
 
@@ -123,7 +128,7 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
   - `/auth/signout` (`POST` only) — Signs out on server, clears cookies, returns redirect to `/login`. Never accepts `GET`.
   - `/onboarding` — Protected page for users with `onboarding_completed = false` (users already onboarded redirect to `/dashboard`).
 - **Hardened User-Facing APIs (all use `requireWorkspaceContext()` + RLS SSR client):**
-  - `/api/companies` (`GET`, `POST` — `POST` enables creating a portfolio company in the caller's workspace during onboarding or empty-state dashboard!)
+  - `/api/companies` (`GET`, `POST` — `POST` enables creating a portfolio company in the caller's workspace during onboarding or from the enhanced Add Portfolio Company modal, with strict hostname/logo validation and optional initial `cap_table_holdings` entry if shareholder stake fields are supplied!)
   - `/api/dashboard` (`GET`)
   - `/api/payments` (`GET`, `POST`, `DELETE`) — verifies target company belongs to caller's workspace; requires `owner`/`editor` for `POST`/`DELETE`.
   - `/api/captable` (`GET`)
@@ -148,6 +153,7 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
 | Cross-User Browser Cache Leak | `DashboardContext` scopes `localStorage` cache keys to `metrica_tx_cache:${userId}:${workspaceId}` and wipes all `metrica_*` client storage + state on sign-out or identity change. |
 | Email Confirmation Toggle | Disabled tonight on `vczhwdtjkoscfrcbyfqc` via Composio for instant signup testing; `/signup` supports `user && !session` confirmation UI so re-enabling after testing requires zero code changes. |
 | Error Information Disclosure | Raw Supabase/Postgres errors logged server-side only; clients receive sanitized messages. |
+| Logo SSRF & Stored XSS | `website_domain` validated strictly as a public hostname (`^[a-z0-9-]+(\.[a-z0-9-]+)+$`, no IPs/localhost/schemes); `logo_url` restricted to allowlisted local `/logos/*` assets, HTTPS favicon CDN, or Supabase Storage raster uploads (`image/png`, `image/jpeg`, `image/webp` ≤ 1 MB — **SVG uploads strictly rejected** to eliminate Stored XSS). |
 
 ---
 
@@ -174,7 +180,16 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
    - `LeftSidebar` and `TopBar` bind to real authenticated user (`profile.full_name`, `profile.role_title`, `profile.avatar_initials`, `workspace.name`) and add a clean **Account Menu** (`System settings` + `POST Sign out`).
    - When `companies.length === 0`, `/dashboard` renders:
      - Quiet `$0` / unlinked baseline row (`$0` Monthly revenue, `0` Active customers, `—` Net churn, `0` Ledger events) — plain stat cards with no decorative mini-charts.
-     - **Workspace activation panel** (focal moment): 3 concrete actions — (1) *Add your first portfolio company* (opens working modal that calls `POST /api/companies` and transitions directly into the live dashboard), (2) *Configure Stripe webhook rail* (`/integrations`), (3) *Set governance thresholds* (`/settings`).
+     - **Workspace activation panel** (focal moment): 3 concrete actions — (1) *Add your first portfolio company* (opens the enhanced **Add Portfolio Company Modal**), (2) *Configure Stripe webhook rail* (`/integrations`), (3) *Set governance thresholds* (`/settings`).
+   - **Enhanced Add Portfolio Company Modal & 4-Tier Safe Logo System:**
+     - **Live Identity Preview Bar** at the top of the modal showing the resolved mark/monogram, company name, sector, and stage exactly as it will appear in the workspace switcher.
+     - **4-Tier Logo Resolution:**
+       1. *Built-in Brand Library:* Instant match against existing local marks (`BrandMarks.tsx` + `public/logos/*`, e.g., PayPal, Stripe, Airbnb, Anthropic, Coinbase, Figma, Linear, Notion, Shopify, Vercel, CloudNest, AcquiredFlow).
+       2. *Website Domain Icon:* If a public domain is provided (e.g., `paypal.com`), renders the verified domain icon with automatic fallback on error.
+       3. *Custom Raster Upload:* Optional PNG/JPG/WebP upload (≤ 1 MB, SVG blocked for XSS safety).
+       4. *Deterministic Startup Monogram:* For early-stage/stealth startups with no logo, automatically computes smart 2-letter initials (ignoring suffixes like `Inc.`, `LLC`, `Labs`, `SaaS`) on a selectable curated Venture Precision tone (`#09090B`, `#1E293B`, `#064E3B`, `#3F3F46`, `#44403C`).
+     - **Structured Fields:** Company Name (required), Website Domain (optional), Sector, Stage, plus collapsible/optional **Shareholder Position** (Capital Invested `$` & Ownership `%`, which optionally seeds an initial `cap_table_holdings` record).
+   - **Brand Consistency:** All auth, onboarding, and dashboard chrome uses the exact `MetricaLogo` SVG component from `src/components/brand/BrandMarks.tsx`.
    - When a workspace has ≥ 1 company with 0 payments yet, `/dashboard` renders that company cleanly with `$0` metrics and an inline prompt to record or ingest its first billing event.
 4. **Smart Landing Page CTAs (`src/app/page.tsx`, `OrbitalHero.tsx`, `V2ClosingFooter.tsx`):**
    - Server-checked session passed cleanly to client landing components.
