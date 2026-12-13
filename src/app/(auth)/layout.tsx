@@ -1,9 +1,19 @@
 import React from "react";
+import { redirect } from "next/navigation";
+import { getAuthContext } from "@/lib/auth/context";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAFAFA] px-4 py-12 text-[#09090B]">
-      {children}
-    </div>
-  );
+export default async function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const auth = await getAuthContext();
+  if (auth) {
+    if (!auth.profile.onboardingCompleted) {
+      redirect("/onboarding");
+    }
+    redirect("/dashboard");
+  }
+
+  return <>{children}</>;
 }
