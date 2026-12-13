@@ -1,11 +1,24 @@
 import React from "react";
 import Link from "next/link";
-import { MetricaLogo } from "@/components/brand/BrandMarks";
+import {
+  AcquiredFlowLogo,
+  CloudNestLogo,
+  MetricaLogo,
+} from "@/components/brand/BrandMarks";
 
 interface AuthSplitShellProps {
   mode: "login" | "signup";
   children: React.ReactNode;
 }
+
+const SHOWCASE_MONTHS = [
+  { label: "Apr", bars: [0, 1, 1] },
+  { label: "May", bars: [0, 1, 1, 2] },
+  { label: "Jun", bars: [1, 1, 2, 2] },
+  { label: "Jul", bars: [1, 2, 2, 3, 3] },
+  { label: "Aug", bars: [1, 2, 2, 3, 3] },
+  { label: "Sep", bars: [2, 3, 3, 3, 3, 3] },
+] as const;
 
 export function AuthSplitShell({ mode, children }: AuthSplitShellProps) {
   const isLogin = mode === "login";
@@ -38,167 +51,177 @@ export function AuthSplitShell({ mode, children }: AuthSplitShellProps) {
           <footer className="flex items-center justify-between border-t border-[#F4F4F5] pt-4 text-xs text-[#71717A]">
             <span>
               {isLogin
-                ? "Session verified via signed SSR cookies"
-                : "Isolated workspace provisioned on signup"}
+                ? "Protected workspace sign-in"
+                : "Your own private fund workspace"}
             </span>
-            <span className="font-mono tabular-nums">
-              {isLogin ? "RLS active" : "PKCE + RLS"}
-            </span>
+            <span>Metrica</span>
           </footer>
         </div>
 
-        {/* Right: Obsidian Institutional Telemetry Specimen */}
+        {/* Right: Clean Product Showcase */}
         <aside className="hidden flex-col justify-between bg-[#09090B] px-10 py-10 text-[#FAFAFA] lg:col-span-6 lg:flex xl:px-14">
           <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
             <span className="text-xs font-medium text-[#A1A1AA]">
-              {isLogin
-                ? "Workspace telemetry specification"
-                : "New workspace provisioning"}
+              Metrica workspace preview
             </span>
-            <span className="font-mono text-xs text-[#10B981] tabular-nums">
-              {isLogin ? "SHA-256 verified" : "Clean tenant"}
+            <span className="text-xs font-medium text-[#10B981]">
+              Live portfolio view
             </span>
           </div>
 
-          <div className="my-10 space-y-6">
+          <div className="my-8 space-y-7">
             <div>
-              <h2 className="max-w-md text-[22px] font-medium leading-[28px] tracking-[-0.025em] text-white">
+              <h2 className="max-w-md text-[26px] font-semibold leading-[32px] tracking-[-0.03em] text-white">
                 {isLogin
-                  ? "Deterministic billing truth, scoped strictly to your fund."
-                  : "Your fund data stays isolated from the first event."}
+                  ? "Every company in your portfolio, in one clear view."
+                  : "Track every company you back, without the spreadsheets."}
               </h2>
               <p className="mt-2.5 max-w-md text-sm leading-6 text-[#A1A1AA]">
                 {isLogin
-                  ? "Every Stripe webhook event is deduplicated at ingestion and bound to your workspace by database-level Row-Level Security."
-                  : "Signing up creates a private workspace owned solely by your account. No shared demo rows, no cross-fund exposure."}
+                  ? "Follow monthly revenue, spot rising churn early, and keep your ownership stakes up to date in real time."
+                  : "Create your private workspace, add your portfolio companies, and see clean revenue trends as payments arrive."}
               </p>
             </div>
 
-            {isLogin ? (
-              <div className="rounded-lg border border-[#27272A] bg-[#141417] p-5">
-                <div className="flex items-center justify-between border-b border-[#27272A] pb-4">
-                  <div>
-                    <p className="text-xs font-medium text-white">
-                      Event ingestion parity
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#71717A]">
-                      Append-only billing stream
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-mono text-sm font-medium text-white tabular-nums">
-                      0 duplicates
-                    </p>
-                    <p className="font-mono text-xs text-[#10B981] tabular-nums">
-                      Idempotency locked
-                    </p>
-                  </div>
+            {/* Product Showcase Card */}
+            <div className="rounded-xl border border-[#27272A] bg-[#121215] p-5">
+              {/* Top Metric Summary */}
+              <div className="flex items-end justify-between gap-4 border-b border-[#27272A] pb-4">
+                <div>
+                  <p className="text-xs text-[#A1A1AA]">
+                    Monthly recurring revenue
+                  </p>
+                  <p className="mt-1 font-mono text-[26px] font-semibold leading-8 tracking-[-0.03em] text-white tabular-nums">
+                    $184,250
+                  </p>
                 </div>
+                <div className="text-right">
+                  <span className="inline-block rounded bg-[#059669]/15 px-2 py-0.5 font-mono text-xs font-medium text-[#34D399] tabular-nums">
+                    +14.2% vs last month
+                  </span>
+                  <p className="mt-1 text-xs text-[#71717A]">
+                    3 active companies
+                  </p>
+                </div>
+              </div>
 
-                {/* Signature Matrix Cell-Block Telemetry Motif */}
-                <div
-                  className="mt-5 flex items-end gap-1.5"
-                  aria-hidden="true"
-                >
-                  {[
-                    [0, 1, 2],
-                    [0, 1, 2, 3],
-                    [1, 2, 3],
-                    [4, 4, 5, 5, 5],
-                    [0, 2, 3, 6],
-                    [4, 5, 5, 5, 5, 5],
-                    [1, 2, 3, 6],
-                  ].map((col, colIdx) => (
-                    <div key={colIdx} className="flex-1 space-y-1">
-                      {col.map((tone, rowIdx) => {
-                        const colorMap: Record<number, string> = {
-                          0: "bg-[#27272A]",
-                          1: "bg-[#3F3F46]",
-                          2: "bg-[#52525B]",
-                          3: "bg-[#71717A]",
-                          4: "bg-[#059669]/50",
-                          5: "bg-[#059669]",
-                          6: "bg-[#A1A1AA]",
-                        };
+              {/* Clean Revenue Growth Visual */}
+              <div className="mt-5 grid grid-cols-6 items-end gap-2.5">
+                {SHOWCASE_MONTHS.map((month) => (
+                  <div key={month.label} className="space-y-2">
+                    <div className="flex flex-col-reverse gap-1">
+                      {month.bars.map((level, idx) => {
+                        const toneClass =
+                          level === 3
+                            ? "bg-[#10B981]"
+                            : level === 2
+                            ? "bg-[#52525B]"
+                            : level === 1
+                            ? "bg-[#3F3F46]"
+                            : "bg-[#27272A]";
                         return (
                           <div
-                            key={rowIdx}
-                            className={`h-2 rounded-[2px] ${colorMap[tone]}`}
+                            key={idx}
+                            className={`h-2 rounded-[2px] ${toneClass}`}
                           />
                         );
                       })}
                     </div>
-                  ))}
+                    <p className="text-center font-mono text-[11px] text-[#71717A]">
+                      {month.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Portfolio Companies Preview List */}
+              <div className="mt-5 divide-y divide-[#27272A] border-t border-[#27272A]">
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <CloudNestLogo className="h-8 w-8 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-white">
+                        CloudNest Inc.
+                      </p>
+                      <p className="truncate text-xs text-[#71717A]">
+                        Enterprise SaaS
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono tabular-nums">
+                    <p className="text-xs font-medium text-white">$54,798/mo</p>
+                    <p className="text-[11px] text-[#34D399]">+18.4%</p>
+                  </div>
                 </div>
 
-                <div className="mt-5 divide-y divide-[#27272A] border-t border-[#27272A] font-mono text-xs tabular-nums">
-                  <div className="flex items-center justify-between py-2.5 text-[#D4D4D8]">
-                    <span>auth.session.verified</span>
-                    <span className="text-[#10B981]">Signed SSR cookie</span>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <AcquiredFlowLogo className="h-8 w-8 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-white">
+                        AcquiredFlow
+                      </p>
+                      <p className="truncate text-xs text-[#71717A]">
+                        Fintech &amp; Treasury
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between py-2.5 text-[#D4D4D8]">
-                    <span>rls.workspace.isolation</span>
-                    <span className="text-[#A1A1AA]">PostgreSQL enforced</span>
+                  <div className="text-right font-mono tabular-nums">
+                    <p className="text-xs font-medium text-white">$78,420/mo</p>
+                    <p className="text-[11px] text-[#34D399]">+12.6%</p>
                   </div>
-                  <div className="flex items-center justify-between py-2.5 text-[#D4D4D8]">
-                    <span>stripe.webhook.hmac</span>
-                    <span className="text-[#A1A1AA]">Timing-safe SHA-256</span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#27272A] bg-[#1C1C21] font-mono text-xs font-semibold text-white">
+                      QB
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-white">
+                        QuickBill
+                      </p>
+                      <p className="truncate text-xs text-[#71717A]">
+                        Billing &amp; Invoicing
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono tabular-nums">
+                    <p className="text-xs font-medium text-white">$51,032/mo</p>
+                    <p className="text-[11px] text-[#FB7185]">Churn watch</p>
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="divide-y divide-[#27272A] rounded-lg border border-[#27272A] bg-[#141417]">
-                <div className="flex items-start justify-between gap-4 p-4">
-                  <div>
-                    <p className="text-xs font-medium text-white">
-                      1. Dedicated workspace boundary
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
-                      Database trigger provisions your private workspace and owner
-                      role atomically.
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs text-[#10B981]">
-                    Auto
-                  </span>
+            </div>
+
+            {/* Plain-language highlight strip on signup */}
+            {!isLogin && (
+              <div className="grid grid-cols-3 gap-3 text-xs">
+                <div className="rounded-lg border border-[#27272A] bg-[#121215] p-3">
+                  <p className="font-medium text-white">Quick setup</p>
+                  <p className="mt-1 leading-4 text-[#A1A1AA]">
+                    Add your first company in seconds.
+                  </p>
                 </div>
-                <div className="flex items-start justify-between gap-4 p-4">
-                  <div>
-                    <p className="text-xs font-medium text-white">
-                      2. Fund identity setup
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
-                      Name your fund, set your partner title, and optionally
-                      register your first portfolio company.
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs text-[#A1A1AA]">
-                    60 sec
-                  </span>
+                <div className="rounded-lg border border-[#27272A] bg-[#121215] p-3">
+                  <p className="font-medium text-white">Live numbers</p>
+                  <p className="mt-1 leading-4 text-[#A1A1AA]">
+                    Revenue and churn stay up to date.
+                  </p>
                 </div>
-                <div className="flex items-start justify-between gap-4 p-4">
-                  <div>
-                    <p className="text-xs font-medium text-white">
-                      3. Live billing rail
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-[#A1A1AA]">
-                      Connect Stripe webhooks or record events directly into your
-                      immutable ledger.
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs text-[#A1A1AA]">
-                    Optional
-                  </span>
+                <div className="rounded-lg border border-[#27272A] bg-[#121215] p-3">
+                  <p className="font-medium text-white">Private space</p>
+                  <p className="mt-1 leading-4 text-[#A1A1AA]">
+                    Only your fund can see your data.
+                  </p>
                 </div>
               </div>
             )}
           </div>
 
           <div className="flex items-center justify-between border-t border-[#27272A] pt-4 text-xs text-[#71717A]">
-            <span>Metrica portfolio engine</span>
-            <span className="font-mono">
-              {isLogin ? "Tenant boundary enforced" : "Zero cross-tenant reads"}
-            </span>
+            <span>Metrica</span>
+            <span>Real-time portfolio intelligence</span>
           </div>
         </aside>
       </div>
