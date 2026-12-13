@@ -33,6 +33,8 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
    - `email text NOT NULL`
    - `full_name text NOT NULL DEFAULT ''`
    - `role_title text NOT NULL DEFAULT 'Managing Partner'`
+   - `avatar_url text` (optional allowlisted HTTPS Google OAuth photo URL, e.g. `https://lh3.googleusercontent.com/...`)
+   - `avatar_seed text` (deterministic seed for local DiceBear `notionists` avatar generation, defaulting to user `id`)
    - `avatar_initials text NOT NULL DEFAULT 'ME'`
    - `onboarding_completed boolean NOT NULL DEFAULT false`
    - `created_at timestamptz NOT NULL DEFAULT now()`
@@ -184,10 +186,13 @@ All 5 existing tables (`companies`, `payments`, `metric_rollups`, `cap_table_hol
    - **Enhanced Add Portfolio Company Modal & 4-Tier Safe Logo System:**
      - **Live Identity Preview Bar** at the top of the modal showing the resolved mark/monogram, company name, sector, and stage exactly as it will appear in the workspace switcher.
      - **4-Tier Logo Resolution:**
-       1. *Built-in Brand Library:* Instant match against existing local marks (`BrandMarks.tsx` + `public/logos/*`, e.g., PayPal, Stripe, Airbnb, Anthropic, Coinbase, Figma, Linear, Notion, Shopify, Vercel, CloudNest, AcquiredFlow).
-       2. *Website Domain Icon:* If a public domain is provided (e.g., `paypal.com`), renders the verified domain icon with automatic fallback on error.
+       1. *Built-in Brand Library (100% Authentic Official SVGs):* Instant match directly against the real official brand SVG assets in `public/logos/*` (`stripe.svg`, `paypal-wordmark.svg`, `linear.svg`, `figma.svg`, `notion.svg`, `anthropic.svg`, `coinbase.svg`, `airbnb-wordmark.svg`, `shopify-wordmark.svg`, `vercel-wordmark.svg`, `ycombinator.svg`) and `BrandMarks.tsx` (`CloudNestLogo`, `AcquiredFlowLogo`) — never hand-drawn approximations and always rendered on a crisp white `#FFFFFF` surface with zero extra status pills.
+       2. *Website Domain Icon:* If a public domain is provided (e.g., `datadog.com`), renders the verified domain icon on `#FFFFFF` with automatic fallback on error.
        3. *Custom Raster Upload:* Optional PNG/JPG/WebP upload (≤ 1 MB, SVG blocked for XSS safety).
        4. *Deterministic Startup Monogram:* For early-stage/stealth startups with no logo, automatically computes smart 2-letter initials (ignoring suffixes like `Inc.`, `LLC`, `Labs`, `SaaS`) on a selectable curated Venture Precision tone (`#09090B`, `#1E293B`, `#064E3B`, `#3F3F46`, `#44403C`).
+   - **Default Account Avatars (DiceBear People):**
+     - Uses `@dicebear/core` + `@dicebear/collection` (`notionists` illustrated people style) generated 100% locally as deterministic SVG data URIs from `profile.avatar_seed` / `user.id` (zero external CDN requests or tracking).
+     - When a user signs in via Google OAuth, their Google profile photo (`avatar_url`, strictly allowlisted to `https://lh3.googleusercontent.com`) renders first, with automatic fallback to their DiceBear `notionists` avatar.
      - **Structured Fields:** Company Name (required), Website Domain (optional), Sector, Stage, plus collapsible/optional **Shareholder Position** (Capital Invested `$` & Ownership `%`, which optionally seeds an initial `cap_table_holdings` record).
    - **Brand Consistency:** All auth, onboarding, and dashboard chrome uses the exact `MetricaLogo` SVG component from `src/components/brand/BrandMarks.tsx`.
    - When a workspace has ≥ 1 company with 0 payments yet, `/dashboard` renders that company cleanly with `$0` metrics and an inline prompt to record or ingest its first billing event.
