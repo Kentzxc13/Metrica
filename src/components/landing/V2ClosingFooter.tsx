@@ -15,7 +15,11 @@ const V2_FOOTER_LINKS = [
   { label: "Integrations", href: "/integrations" },
 ] as const;
 
-export function V2ClosingFooter() {
+export function V2ClosingFooter({
+  isAuthenticated = false,
+}: {
+  isAuthenticated?: boolean;
+}) {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -76,17 +80,17 @@ export function V2ClosingFooter() {
               {/* Cleanly aligned side-by-side pill CTAs on desktop */}
               <div className="flex shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <Link
-                  href="/dashboard"
+                  href={isAuthenticated ? "/dashboard" : "/signup"}
                   className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:bg-[#E4E4E7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                 >
-                  <span>Launch Live Dashboard</span>
+                  <span>{isAuthenticated ? "Open Live Dashboard" : "Get Started Free"}</span>
                   <span aria-hidden="true">→</span>
                 </Link>
                 <Link
-                  href="/ai-screening"
+                  href={isAuthenticated ? "/ai-screening" : "/login"}
                   className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full border border-[#27272A] bg-transparent px-6 text-sm font-medium text-[#FAFAFA] transition-colors hover:border-[#3F3F46] hover:bg-[#18181B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10B981]"
                 >
-                  Explore AI Screening
+                  {isAuthenticated ? "Explore AI Screening" : "Sign in"}
                 </Link>
               </div>
             </div>

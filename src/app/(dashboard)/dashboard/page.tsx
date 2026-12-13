@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useDashboard } from "@/context/DashboardContext";
-import { Transaction } from "@/types/company";
+import { Company, Transaction } from "@/types/company";
+import { EmptyWorkspaceDashboard } from "@/components/dashboard/EmptyWorkspaceDashboard";
 import { AiScreeningModal } from "@/components/modals/AiScreeningModal";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
 import { TransactionDetailsModal } from "@/components/modals/TransactionDetailsModal";
@@ -22,7 +23,31 @@ import { LiveStatusDot } from "@/components/LiveStatusDot";
 let hasEverAnimatedRecentEvents = false;
 
 export default function DashboardOverviewPage() {
-  const { currentCompany, showActionToast, transactions, addTransaction, isPageVisited, markPageVisited } = useDashboard();
+  const { currentCompany, isCompaniesLoading } = useDashboard();
+
+  if (isCompaniesLoading) {
+    return (
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCardSkeleton />
+          <KpiCardSkeleton />
+          <KpiCardSkeleton />
+          <KpiCardSkeleton />
+        </div>
+        <SalesTrendSkeleton />
+      </div>
+    );
+  }
+
+  if (!currentCompany) {
+    return <EmptyWorkspaceDashboard />;
+  }
+
+  return <PopulatedDashboardOverview currentCompany={currentCompany} />;
+}
+
+function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Company }) {
+  const { showActionToast, transactions, addTransaction, isPageVisited, markPageVisited } = useDashboard();
   const alreadyVisited = isPageVisited('/');
 
   interface DashboardSummary {

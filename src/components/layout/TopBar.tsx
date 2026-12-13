@@ -4,13 +4,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
+import { UserAvatar } from '@/components/brand/UserAvatar';
+import { signoutAction } from '@/lib/auth/actions';
 
 export function TopBar() {
     const pathname = usePathname();
     const router = useRouter();
     const {
+        auth,
         currentCompany,
         setSelectedCompanyId,
+        clearClientCaches,
         globalSearchQuery,
         setGlobalSearchQuery,
         showActionToast,
@@ -26,9 +30,11 @@ export function TopBar() {
 
     const [isNotificationsOpen, setIsNotificationsOpen] = useState<boolean>(false);
     const [isMessagesOpen, setIsMessagesOpen] = useState<boolean>(false);
+    const [isAccountOpen, setIsAccountOpen] = useState<boolean>(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const notificationsRef = useRef<HTMLDivElement>(null);
     const messagesRef = useRef<HTMLDivElement>(null);
+    const accountRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -44,6 +50,9 @@ export function TopBar() {
             }
             if (messagesRef.current && !messagesRef.current.contains(e.target as Node)) {
                 setIsMessagesOpen(false);
+            }
+            if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+                setIsAccountOpen(false);
             }
         };
 
@@ -62,7 +71,7 @@ export function TopBar() {
         if (pathname.startsWith('/captable')) return 'Cap Table & Ownership';
         if (pathname.startsWith('/governance')) return 'Board Governance & Cadence';
         if (pathname.startsWith('/integrations')) return 'Data Pipelines & APIs';
-        return currentCompany.name;
+        return currentCompany ? currentCompany.name : auth.workspace.name;
     };
 
     const getSearchPlaceholder = () => {
@@ -179,7 +188,11 @@ export function TopBar() {
 
                             {/* Alerts List */}
                             <div className="divide-y divide-gray-100 max-h-80 overflow-y-auto mt-1 -mx-2 px-2 custom-scrollbar">
-                                {alerts.map((alert) => (
+                                {alerts.length === 0 ? (
+                                    <p className="py-6 text-center text-xs text-gray-500">
+                                        No risk alerts for this workspace yet.
+                                    </p>
+                                ) : alerts.map((alert) => (
                                     <div
                                         key={alert.id}
                                         onClick={() => {
@@ -323,7 +336,11 @@ export function TopBar() {
 
                             {/* Messages List */}
                             <div className="divide-y divide-gray-100 max-h-80 overflow-y-auto mt-1 -mx-2 px-2 custom-scrollbar">
-                                {messages.map((msg) => (
+                                {messages.length === 0 ? (
+                                    <p className="py-6 text-center text-xs text-gray-500">
+                                        No workspace messages yet.
+                                    </p>
+                                ) : messages.map((msg) => (
                                     <div
                                         key={msg.id}
                                         onClick={() => {
@@ -373,9 +390,58 @@ export function TopBar() {
                     )}
                 </div>
 
-                {/* Profile Headshot Button */}
-                <div className="w-8 h-8 rounded-xl bg-zinc-900 text-white font-mono font-bold text-xs flex items-center justify-center ring-1 ring-gray-200 cursor-pointer shadow-xs" title="Aris Vance (GP & Lead Investor)">
-                    AV
+                {/* Profile Headshot Button (Dynamic DiceBear / Google Avatar + Sign Out) */}
+                <div ref={accountRef} className="relative">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsAccountOpen((prev) => !prev);
+                            setIsNotificationsOpen(false);
+                            setIsMessagesOpen(false);
+                        }}
+                        className="flex cursor-pointer items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                        title={`${auth.profile.fullName} (${auth.profile.roleTitle})`}
+                    >
+                        <UserAvatar
+                            seed={auth.profile.avatarSeed}
+                            fullName={auth.profile.fullName}
+                            avatarUrl={auth.profile.avatarUrl}
+                            size="md"
+                        />
+                    </button>
+
+                    {isAccountOpen && (
+                        <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[#E4E4E7] bg-white p-1.5 text-left shadow-floating">
+                            <div className="mb-1 border-b border-[#F4F4F5] px-2.5 py-2">
+                                <p className="truncate text-xs font-semibold text-[#09090B]">
+                                    {auth.profile.fullName}
+                                </p>
+                                <p className="truncate text-[11px] text-[#71717A]">
+                                    {auth.user.email}
+                                </p>
+                            </div>
+                            <Link
+                                href="/settings"
+                                onClick={() => setIsAccountOpen(false)}
+                                className="block w-full rounded-md px-2.5 py-1.5 text-xs text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                            >
+                                System settings
+                            </Link>
+                            <form
+                                action={signoutAction}
+                                onSubmit={() => {
+                                    clearClientCaches();
+                                }}
+                            >
+                                <button
+                                    type="submit"
+                                    className="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#E11D48] transition-colors hover:bg-[#FFF1F2]"
+                                >
+                                    Sign out
+                                </button>
+                            </form>
+                        </div>
+                    )}
                 </div>
             </div>
         </header>

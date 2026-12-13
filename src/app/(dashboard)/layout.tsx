@@ -1,10 +1,21 @@
 import React from "react";
+import { redirect } from "next/navigation";
+import { getAuthContext } from "@/lib/auth/context";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 
-export default function DashboardGroupLayout({
+export default async function DashboardGroupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  const auth = await getAuthContext();
+  if (!auth) {
+    redirect("/login");
+  }
+
+  if (!auth.profile.onboardingCompleted) {
+    redirect("/onboarding");
+  }
+
+  return <DashboardShell initialAuth={auth}>{children}</DashboardShell>;
 }

@@ -386,6 +386,7 @@ git commit -m "feat(onboarding): add 2-step onboarding flow and enhanced Add Por
 - Modify: `src/context/DashboardContext.tsx` (remove hardcoded CloudNest fallback when `companies.length === 0`; add `auth`, `currentCompany: Company | null`, `refreshCompanies()`, `clearClientCaches()`, user-scoped `localStorage` key `metrica_tx_cache:${userId}:${workspaceId}`)
 - Create: `src/context/dashboard-cache.test.ts`
 - Create: `src/components/dashboard/EmptyWorkspaceDashboard.tsx`
+- Create: `src/components/modals/WelcomeGuideModal.tsx` (one-time dismissible 3-step First-Run Instruction Modal shown on first arrival at `/dashboard`, persisted per `userId` in `localStorage` as `metrica_welcome_seen:<userId>`, with `Add first company` CTA and `Explore workspace` dismiss, plus reopen button on empty dashboard)
 - Modify: `src/app/(dashboard)/dashboard/page.tsx` (render `<EmptyWorkspaceDashboard />` when `!isCompaniesLoading && companies.length === 0`, and handle 1 company with 0 payments gracefully!)
 - Modify: `src/components/layout/LeftSidebar.tsx` (dynamic user name/role + DiceBear `UserAvatar` + Account popover with Settings & POST Sign Out + empty-state switcher with *"Add portfolio company"* button + `CompanyAvatar` in switcher!)
 - Modify: `src/components/layout/TopBar.tsx` (dynamic DiceBear `UserAvatar` + Account popover + safe title when `currentCompany` is null)

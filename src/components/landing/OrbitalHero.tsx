@@ -54,13 +54,12 @@ function CardCellVisual({ card }: { card: OrbitalStackCard }) {
               return (
                 <span
                   key={rowIdx}
-                  className={`orbital-matrix-cell block h-[6px] w-[6px] rounded-[1.5px] ${
-                    isActive
-                      ? "bg-[#09090B]"
-                      : isAdded
-                        ? "bg-[#059669]"
-                        : "bg-[#F4F4F5]"
-                  }`}
+                  className={`orbital-matrix-cell block h-[6px] w-[6px] rounded-[1.5px] ${isActive
+                    ? "bg-[#09090B]"
+                    : isAdded
+                      ? "bg-[#059669]"
+                      : "bg-[#F4F4F5]"
+                    }`}
                   data-filled={isFilled ? "true" : "false"}
                 />
               );
@@ -78,13 +77,12 @@ function CardCellVisual({ card }: { card: OrbitalStackCard }) {
         {Array.from({ length: 5 }).map((_, i) => (
           <span
             key={i}
-            className={`block h-[14px] w-[6px] rounded-[1.5px] ${
-              i < filledCount
-                ? i === filledCount - 1
-                  ? "bg-[#059669]"
-                  : "bg-[#09090B]"
-                : "bg-[#F4F4F5]"
-            }`}
+            className={`block h-[14px] w-[6px] rounded-[1.5px] ${i < filledCount
+              ? i === filledCount - 1
+                ? "bg-[#059669]"
+                : "bg-[#09090B]"
+              : "bg-[#F4F4F5]"
+              }`}
           />
         ))}
       </div>
@@ -122,9 +120,8 @@ function OrbitalBadgeNode({
     >
       <div className="orbital-badge will-change-transform">
         <div
-          className={`${uprightClass} flex items-center justify-center rounded-full border border-[#E4E4E7] bg-white shadow-[0_10px_28px_-6px_rgba(9,9,11,0.1)] transition-transform duration-200 hover:scale-110 will-change-transform ${
-            isOuter ? "h-[66px] w-[66px]" : "h-[62px] w-[62px]"
-          }`}
+          className={`${uprightClass} flex items-center justify-center rounded-full border border-[#E4E4E7] bg-white shadow-[0_10px_28px_-6px_rgba(9,9,11,0.1)] transition-transform duration-200 hover:scale-110 will-change-transform ${isOuter ? "h-[66px] w-[66px]" : "h-[62px] w-[62px]"
+            }`}
           title={badge.name}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -146,7 +143,17 @@ const SLOT_TRANSFORMS = [
   { y: 124, scale: 0.88, autoAlpha: 0.62, zIndex: 10 },
 ] as const;
 
-export function OrbitalHero() {
+interface OrbitalHeroProps {
+  isAuthenticated?: boolean;
+  userInitials?: string;
+  workspaceName?: string;
+}
+
+export function OrbitalHero({
+  isAuthenticated = false,
+  userInitials,
+  workspaceName,
+}: OrbitalHeroProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeCard, setActiveCard] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -429,18 +436,35 @@ export function OrbitalHero() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center rounded-full border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-            >
-              <span>Get Started</span>
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                title={workspaceName ? `Open ${workspaceName}` : "Open Dashboard"}
+              >
+                {userInitials && (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15 font-mono text-[10px] font-semibold">
+                    {userInitials}
+                  </span>
+                )}
+                <span>Open Dashboard</span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center rounded-full border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                >
+                  <span>Get Started</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -500,16 +524,16 @@ export function OrbitalHero() {
         {/* Dual Pill CTAs */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/dashboard"
+            href={isAuthenticated ? "/dashboard" : "/signup"}
             className="orbital-cta inline-flex h-11 items-center gap-2 rounded-full bg-[#09090B] px-6 text-sm font-medium text-white shadow-[0_6px_18px_-4px_rgba(9,9,11,0.28)] transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
-            <span>Launch Live Dashboard</span>
+            <span>{isAuthenticated ? "Open Live Dashboard" : "Create Free Workspace"}</span>
           </Link>
           <Link
-            href="/ai-screening"
+            href={isAuthenticated ? "/ai-screening" : "/login"}
             className="orbital-cta inline-flex h-11 items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
-            <span>Explore AI Screening</span>
+            <span>{isAuthenticated ? "Explore AI Screening" : "Sign in to Workspace"}</span>
           </Link>
         </div>
 
@@ -574,11 +598,10 @@ export function OrbitalHero() {
                 aria-selected={activeCard === index}
                 aria-label={`Show ${card.entity} telemetry card`}
                 onClick={() => handleAdvanceCard(index)}
-                className={`h-1.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
-                  activeCard === index
-                    ? "w-5 bg-[#09090B]"
-                    : "w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]"
-                }`}
+                className={`h-1.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${activeCard === index
+                  ? "w-5 bg-[#09090B]"
+                  : "w-1.5 bg-[#D4D4D8] hover:bg-[#A1A1AA]"
+                  }`}
               />
             ))}
           </div>

@@ -1,43 +1,80 @@
 "use client";
 
-import React from 'react';
-import { DashboardProvider, useDashboard } from '@/context/DashboardContext';
-import { LeftSidebar } from '@/components/layout/LeftSidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import React from "react";
+import type { AuthUserContext } from "@/lib/auth/context";
+import { DashboardProvider, useDashboard } from "@/context/DashboardContext";
+import { LeftSidebar } from "@/components/layout/LeftSidebar";
+import { TopBar } from "@/components/layout/TopBar";
+import { AddCompanyModal } from "@/components/modals/AddCompanyModal";
+import { WelcomeGuideModal } from "@/components/modals/WelcomeGuideModal";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
-    const { actionToastMessage } = useDashboard();
+  const {
+    auth,
+    actionToastMessage,
+    isAddCompanyModalOpen,
+    openAddCompanyModal,
+    closeAddCompanyModal,
+    addCompanyToState,
+    isWelcomeGuideOpen,
+    dismissWelcomeGuide,
+  } = useDashboard();
 
-    return (
-        <div className="min-h-screen font-sans text-dashboard-textPrimary bg-[#f3f4f7] antialiased flex">
-            {/* Integrated Left Navigation Sidebar */}
-            <LeftSidebar />
+  return (
+    <div className="flex min-h-screen bg-[#f3f4f7] font-sans text-dashboard-textPrimary antialiased">
+      {/* Integrated Left Navigation Sidebar */}
+      <LeftSidebar />
 
-            {/* Main Content Area */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-                <div className="px-4 md:px-6 lg:px-8 pt-3.5 pb-8 flex flex-col gap-3.5 max-w-[1680px] w-full mx-auto">
-                    <TopBar />
-                    <main className="flex-1 flex flex-col gap-5 min-w-0" data-purpose="main-dashboard-body">
-                        {children}
-                    </main>
-                </div>
-            </div>
-
-            {/* Global Action Notification Toast */}
-            {actionToastMessage && (
-                <div className="fixed bottom-6 right-6 z-50 bg-black text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 border border-zinc-800 animate-in fade-in slide-in-from-bottom-3">
-                    <span className="text-emerald-400 font-bold">✓</span>
-                    <span>{actionToastMessage}</span>
-                </div>
-            )}
+      {/* Main Content Area */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-3.5 px-4 pt-3.5 pb-8 md:px-6 lg:px-8">
+          <TopBar />
+          <main
+            className="flex min-w-0 flex-1 flex-col gap-5"
+            data-purpose="main-dashboard-body"
+          >
+            {children}
+          </main>
         </div>
-    );
+      </div>
+
+      {/* Global Add Portfolio Company Modal */}
+      <AddCompanyModal
+        isOpen={isAddCompanyModalOpen}
+        onClose={closeAddCompanyModal}
+        workspaceName={auth.workspace.name}
+        onCreated={addCompanyToState}
+      />
+
+      {/* One-Time First-Run Instruction Modal */}
+      <WelcomeGuideModal
+        isOpen={isWelcomeGuideOpen}
+        workspaceName={auth.workspace.name}
+        onClose={dismissWelcomeGuide}
+        onAddFirstCompany={openAddCompanyModal}
+      />
+
+      {/* Global Action Notification Toast */}
+      {actionToastMessage && (
+        <div className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-xl border border-zinc-800 bg-black px-4 py-2.5 text-xs font-semibold text-white shadow-2xl">
+          <span className="font-bold text-emerald-400">✓</span>
+          <span>{actionToastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
-    return (
-        <DashboardProvider>
-            <DashboardLayoutContent>{children}</DashboardLayoutContent>
-        </DashboardProvider>
-    );
+export function DashboardShell({
+  children,
+  initialAuth,
+}: {
+  children: React.ReactNode;
+  initialAuth: AuthUserContext;
+}) {
+  return (
+    <DashboardProvider initialAuth={initialAuth}>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </DashboardProvider>
+  );
 }

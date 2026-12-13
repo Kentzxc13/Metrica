@@ -6,7 +6,7 @@ import LiveStatusDot from '@/components/LiveStatusDot';
 import { SettingsContentSkeleton } from '@/components/SkeletonShimmer';
 
 export default function SettingsPage() {
-    const { showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const { auth, updateAuthProfile, showActionToast, isPageVisited, markPageVisited } = useDashboard();
     const alreadyVisited = isPageVisited('/settings');
     const [isLoading, setIsLoading] = useState(!alreadyVisited);
     const [activeTab, setActiveTab] = useState<'profile' | 'thresholds' | 'notifications' | 'security'>('profile');
@@ -21,12 +21,12 @@ export default function SettingsPage() {
         }
     }, [alreadyVisited, markPageVisited]);
 
-    // Profile state
+    // Profile state hydrated from authenticated Supabase profile + workspace
     const [profile, setProfile] = useState({
-        name: 'Aris Vance',
-        title: 'Lead Investor & General Partner',
-        firm: 'Metrica Syndicate Fund IV',
-        email: 'aris.vance@metrica.io',
+        name: auth.profile.fullName,
+        title: auth.profile.roleTitle,
+        firm: auth.workspace.name,
+        email: auth.user.email,
         currency: 'USD ($)',
         timezone: 'America/Los_Angeles (Pacific Time)',
         dateFormat: 'MM/DD/YYYY'
@@ -49,8 +49,30 @@ export default function SettingsPage() {
         capTableDilution: false
     });
 
-    const handleSave = () => {
-        showActionToast('System preferences saved successfully.');
+    const handleSave = async () => {
+        try {
+            const res = await fetch('/api/profile', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fullName: profile.name,
+                    roleTitle: profile.title,
+                    workspaceName: profile.firm,
+                }),
+            });
+            if (res.ok) {
+                updateAuthProfile({
+                    fullName: profile.name,
+                    roleTitle: profile.title,
+                    workspaceName: profile.firm,
+                });
+                showActionToast('System preferences saved successfully.');
+            } else {
+                showActionToast('Could not save profile changes.');
+            }
+        } catch {
+            showActionToast('Network error while saving settings.');
+        }
     };
 
     const handleCopyToken = () => {
