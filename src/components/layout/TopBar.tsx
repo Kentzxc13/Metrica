@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
 import { UserAvatar } from '@/components/brand/UserAvatar';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { signoutAction } from '@/lib/auth/actions';
 
 export function TopBar() {
@@ -15,6 +16,7 @@ export function TopBar() {
         currentCompany,
         setSelectedCompanyId,
         clearClientCaches,
+        openWelcomeGuide,
         globalSearchQuery,
         setGlobalSearchQuery,
         showActionToast,
@@ -41,6 +43,10 @@ export function TopBar() {
             if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
                 e.preventDefault();
                 searchInputRef.current?.focus();
+            } else if (e.key === 'Escape') {
+                setIsNotificationsOpen(false);
+                setIsMessagesOpen(false);
+                setIsAccountOpen(false);
             }
         };
 
@@ -71,6 +77,8 @@ export function TopBar() {
         if (pathname.startsWith('/captable')) return 'Cap Table & Ownership';
         if (pathname.startsWith('/governance')) return 'Board Governance & Cadence';
         if (pathname.startsWith('/integrations')) return 'Data Pipelines & APIs';
+        if (pathname.startsWith('/settings')) return 'System Settings';
+        if (pathname.startsWith('/help')) return 'Help & Test Guide';
         return currentCompany ? currentCompany.name : auth.workspace.name;
     };
 
@@ -96,8 +104,18 @@ export function TopBar() {
                 <svg className="w-3.5 h-3.5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                     <path clipRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" fillRule="evenodd"></path>
                 </svg>
-                <span className="text-gray-900 font-semibold">
-                    {getPageTitle()}
+                <span className="inline-flex items-center gap-1.5 text-gray-900 font-semibold">
+                    {pathname === '/dashboard' && currentCompany && (
+                        <CompanyAvatar
+                            name={currentCompany.name}
+                            initial={currentCompany.initial}
+                            websiteDomain={currentCompany.websiteDomain}
+                            logoUrl={currentCompany.logoUrl}
+                            logoTone={currentCompany.logoTone}
+                            size="xs"
+                        />
+                    )}
+                    <span>{getPageTitle()}</span>
                 </span>
             </nav>
 
@@ -140,6 +158,7 @@ export function TopBar() {
                             const nextOpen = !isNotificationsOpen;
                             setIsNotificationsOpen(nextOpen);
                             setIsMessagesOpen(false);
+                            setIsAccountOpen(false);
                             if (nextOpen && unreadAlertsCount > 0) {
                                 markAllAlertsRead(true);
                             }
@@ -288,6 +307,7 @@ export function TopBar() {
                             const nextOpen = !isMessagesOpen;
                             setIsMessagesOpen(nextOpen);
                             setIsNotificationsOpen(false);
+                            setIsAccountOpen(false);
                             if (nextOpen && unreadMessagesCount > 0) {
                                 markAllMessagesRead(true);
                             }
@@ -390,17 +410,23 @@ export function TopBar() {
                     )}
                 </div>
 
-                {/* Profile Headshot Button (Dynamic DiceBear / Google Avatar + Sign Out) */}
-                <div ref={accountRef} className="relative">
+                {/* Personal Account Menu (Top-Right Profile Dropdown) */}
+                <div ref={accountRef} className="relative" data-purpose="personal-account-menu">
                     <button
                         type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={isAccountOpen}
                         onClick={() => {
                             setIsAccountOpen((prev) => !prev);
                             setIsNotificationsOpen(false);
                             setIsMessagesOpen(false);
                         }}
-                        className="flex cursor-pointer items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
-                        title={`${auth.profile.fullName} (${auth.profile.roleTitle})`}
+                        className={`flex cursor-pointer items-center rounded-full transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
+                            isAccountOpen
+                                ? 'ring-2 ring-gray-900/15'
+                                : 'hover:ring-2 hover:ring-gray-200'
+                        }`}
+                        title={`${auth.profile.fullName} — Account & Preferences`}
                     >
                         <UserAvatar
                             seed={auth.profile.avatarSeed}
@@ -411,35 +437,160 @@ export function TopBar() {
                     </button>
 
                     {isAccountOpen && (
-                        <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-[#E4E4E7] bg-white p-1.5 text-left shadow-floating">
-                            <div className="mb-1 border-b border-[#F4F4F5] px-2.5 py-2">
-                                <p className="truncate text-xs font-semibold text-[#09090B]">
-                                    {auth.profile.fullName}
-                                </p>
-                                <p className="truncate text-[11px] text-[#71717A]">
-                                    {auth.user.email}
-                                </p>
+                        <div
+                            role="menu"
+                            aria-label="Personal account menu"
+                            className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white text-left shadow-floating animate-in fade-in zoom-in-95 duration-150"
+                        >
+                            {/* Identity Header */}
+                            <div className="border-b border-[#F4F4F5] bg-[#FAFAFA]/80 px-3.5 py-3">
+                                <div className="flex items-center gap-3">
+                                    <UserAvatar
+                                        seed={auth.profile.avatarSeed}
+                                        fullName={auth.profile.fullName}
+                                        avatarUrl={auth.profile.avatarUrl}
+                                        size="lg"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5">
+                                            <p className="truncate text-[13px] font-semibold text-[#09090B] leading-tight">
+                                                {auth.profile.fullName}
+                                            </p>
+                                            <span className="shrink-0 rounded-md border border-zinc-200/80 bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium capitalize text-zinc-700">
+                                                {auth.role}
+                                            </span>
+                                        </div>
+                                        <p className="mt-0.5 truncate text-[11px] text-[#52525B] leading-tight">
+                                            {auth.profile.roleTitle}
+                                        </p>
+                                        <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#71717A] leading-tight">
+                                            {auth.user.email}
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
-                            <Link
-                                href="/settings"
-                                onClick={() => setIsAccountOpen(false)}
-                                className="block w-full rounded-md px-2.5 py-1.5 text-xs text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-                            >
-                                System settings
-                            </Link>
-                            <form
-                                action={signoutAction}
-                                onSubmit={() => {
-                                    clearClientCaches();
-                                }}
-                            >
-                                <button
-                                    type="submit"
-                                    className="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#E11D48] transition-colors hover:bg-[#FFF1F2]"
+
+                            {/* Group 1: Account & Security */}
+                            <div className="p-1.5">
+                                <div className="px-2.5 pt-1 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                    Account
+                                </div>
+
+                                <Link
+                                    href="/settings?tab=profile"
+                                    role="menuitem"
+                                    onClick={() => setIsAccountOpen(false)}
+                                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
                                 >
-                                    Sign out
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Profile &amp; Preferences</span>
+                                </Link>
+
+                                <Link
+                                    href="/settings?tab=notifications"
+                                    role="menuitem"
+                                    onClick={() => setIsAccountOpen(false)}
+                                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                                >
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Notification Dispatch</span>
+                                    {unreadAlertsCount > 0 && (
+                                        <span className="rounded-full bg-rose-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-600">
+                                            {unreadAlertsCount}
+                                        </span>
+                                    )}
+                                </Link>
+
+                                <Link
+                                    href="/settings?tab=security"
+                                    role="menuitem"
+                                    onClick={() => setIsAccountOpen(false)}
+                                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                                >
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Security &amp; API Keys</span>
+                                    <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700 border border-emerald-200/60">
+                                        2FA
+                                    </span>
+                                </Link>
+                            </div>
+
+                            <div className="mx-2 border-t border-[#F4F4F5]" />
+
+                            {/* Group 2: Quick Utilities & Support */}
+                            <div className="p-1.5">
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setIsAccountOpen(false);
+                                        searchInputRef.current?.focus();
+                                    }}
+                                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                                >
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Quick Search</span>
+                                    <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-[10px] text-gray-500">
+                                        ⌘K
+                                    </kbd>
                                 </button>
-                            </form>
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setIsAccountOpen(false);
+                                        openWelcomeGuide();
+                                    }}
+                                    className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                                >
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M13 10V3L4 14h7v7l9-11h-7z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Workspace Walkthrough</span>
+                                </button>
+
+                                <Link
+                                    href="/help"
+                                    role="menuitem"
+                                    onClick={() => setIsAccountOpen(false)}
+                                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                                >
+                                    <svg className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                    </svg>
+                                    <span className="flex-1 truncate">Help &amp; Test Guide</span>
+                                </Link>
+                            </div>
+
+                            {/* Footer: Sign Out */}
+                            <div className="border-t border-[#F4F4F5] bg-[#FAFAFA]/50 p-1.5">
+                                <form
+                                    action={signoutAction}
+                                    onSubmit={() => {
+                                        clearClientCaches();
+                                    }}
+                                >
+                                    <button
+                                        type="submit"
+                                        role="menuitem"
+                                        className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#E11D48] transition-colors hover:bg-[#FFF1F2]"
+                                    >
+                                        <svg className="h-4 w-4 shrink-0 text-[#E11D48]/80 transition-colors group-hover:text-[#E11D48]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
+                                        </svg>
+                                        <span>Sign out</span>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     )}
                 </div>

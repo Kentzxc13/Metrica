@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
-import { useDashboard } from "@/context/DashboardContext";
+import { useDashboard, type DashboardSummaryCache } from "@/context/DashboardContext";
 import { Company, Transaction } from "@/types/company";
 import { EmptyWorkspaceDashboard } from "@/components/dashboard/EmptyWorkspaceDashboard";
+import { CompanyAvatar } from "@/components/brand/CompanyAvatar";
 import { AiScreeningModal } from "@/components/modals/AiScreeningModal";
 import { AddPaymentModal } from "@/components/modals/AddPaymentModal";
 import { TransactionDetailsModal } from "@/components/modals/TransactionDetailsModal";
@@ -25,95 +26,134 @@ let hasEverAnimatedRecentEvents = false;
 export default function DashboardOverviewPage() {
   const { currentCompany, isCompaniesLoading } = useDashboard();
 
-  if (isCompaniesLoading) {
-    return (
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCardSkeleton />
-          <KpiCardSkeleton />
-          <KpiCardSkeleton />
-          <KpiCardSkeleton />
-        </div>
-        <SalesTrendSkeleton />
-      </div>
-    );
-  }
-
-  if (!currentCompany) {
+  if (!isCompaniesLoading && !currentCompany) {
     return <EmptyWorkspaceDashboard />;
   }
 
-  return <PopulatedDashboardOverview currentCompany={currentCompany} />;
+  return (
+    <PopulatedDashboardOverview
+      currentCompany={currentCompany}
+      isCompaniesLoading={isCompaniesLoading}
+    />
+  );
 }
 
-function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Company }) {
-  const { auth, showActionToast, transactions, addTransaction, isPageVisited, markPageVisited } = useDashboard();
-  const alreadyVisited = isPageVisited('/');
+function PopulatedDashboardOverview({
+  currentCompany,
+  isCompaniesLoading,
+}: {
+  currentCompany: Company | null;
+  isCompaniesLoading: boolean;
+}) {
+  const {
+    auth,
+    showActionToast,
+    transactions,
+    addTransaction,
+    refreshCompanies,
+    markPageVisited,
+    dashboardSummaryCache,
+    setDashboardSummaryCache,
+  } = useDashboard();
 
-  interface DashboardSummary {
-    metricDate: string;
-    revenue: number;
-    paymentCount: number;
-    customerCount: number;
-    churnCount: number;
-    status: string;
-    revenueGrowth: number;
-    paymentGrowth: number;
-    customerGrowth: number;
-    churnGrowth: number;
-    conversionRate?: string;
-    conversionGrowth?: number;
-    history?: {
-      metricDate: string;
-      revenue: number;
-      paymentCount: number;
-      customerCount: number;
-      churnCount: number;
-      status: string;
-    }[];
-  }
+  const cachedSummary = currentCompany
+    ? dashboardSummaryCache[currentCompany.id] ?? null
+    : null;
 
-  const [dashboardData, setDashboardData] = useState<DashboardSummary | null>(null);
-  const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(!alreadyVisited);
+  const [dashboardData, setDashboardData] = useState<DashboardSummaryCache | null>(
+    () => cachedSummary
+  );
+  const [isDashboardLoading, setIsDashboardLoading] = useState<boolean>(
+    () => Boolean(currentCompany && !cachedSummary)
+  );
+  const [isReconciling, setIsReconciling] = useState<boolean>(false);
+  const isOverviewLoading = isCompaniesLoading || isDashboardLoading || !currentCompany;
 
   // Realtime Socket Connection Status: 'connected' | 'delayed' | 'disconnected'
   const [socketStatus, setSocketStatus] = useState<'connected' | 'delayed' | 'disconnected'>('connected');
 
-  useEffect(() => {
-    let isMounted = true;
-    const loadDashboardData = async (showLoading = !alreadyVisited) => {
-      if (showLoading) setIsDashboardLoading(true);
-      try {
-        const res = await fetch(`/api/dashboard?company_id=${encodeURIComponent(currentCompany.id)}`);
-        if (res.ok) {
-          const json = await res.json();
-          if (isMounted && json.summary) {
-            setDashboardData({
-              ...json.summary,
-              history: Array.isArray(json.history) ? json.history : [],
-            });
-            // If API reports delayed / estimated reconciliation, update status
-            if (json.summary.status === 'Delayed' || json.summary.status === 'Estimated') {
-              setSocketStatus('delayed');
-            } else {
-              setSocketStatus('connected');
+  const reloadDashboardTelemetry = async (showLoading = false) => {
+    if (!currentCompany) return;
+    const startedAt = Date.now();
+    if (showLoading) setIsDashboardLoading(true);
+    try {
+      const res = await fetch(`/api/dashboard?company_id=${encodeURIComponent(currentCompany.id)}`, {
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.summary) {
+          const nextSummary: DashboardSummaryCache = {
+            ...json.summary,
+            monthlyHistory: Array.isArray(json.monthlyHistory) ? json.monthlyHistory : [],
+            history: Array.isArray(json.history) ? json.history : [],
+          };
+          if (showLoading) {
+            const elapsed = Date.now() - startedAt;
+            if (elapsed < 300) {
+              await new Promise((r) => setTimeout(r, 300 - elapsed));
             }
           }
-        }
-      } catch (err) {
-        console.warn('Dashboard live metrics fetch error:', err);
-        if (isMounted) setSocketStatus('disconnected');
-      } finally {
-        if (isMounted) {
-          if (showLoading) setIsDashboardLoading(false);
-          markPageVisited('/');
+          setDashboardData(nextSummary);
+          setDashboardSummaryCache(currentCompany.id, nextSummary);
+          if (
+            json.summary.hasDelayedRollups ||
+            json.summary.status === 'Delayed' ||
+            json.summary.status === 'Estimated'
+          ) {
+            setSocketStatus('delayed');
+          } else {
+            setSocketStatus('connected');
+          }
         }
       }
+    } catch (err) {
+      console.warn('Dashboard live metrics fetch error:', err);
+      setSocketStatus('disconnected');
+    } finally {
+      if (showLoading) setIsDashboardLoading(false);
+      markPageVisited('/');
+    }
+  };
+
+  const handleReconcileDelayed = async () => {
+    if (!currentCompany || isReconciling) return;
+    setIsReconciling(true);
+    try {
+      const res = await fetch('/api/dashboard/reconcile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ company_id: currentCompany.id }),
+      });
+      if (res.ok) {
+        await reloadDashboardTelemetry(false);
+        await refreshCompanies();
+        showActionToast(`Reconciled historical telemetry for ${currentCompany.name} — status restored to Live.`);
+      }
+    } catch {
+      showActionToast('Could not reconcile delayed telemetry.');
+    } finally {
+      setIsReconciling(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!currentCompany) return;
+    let isMounted = true;
+    const cached = dashboardSummaryCache[currentCompany.id] ?? null;
+    if (cached) {
+      setDashboardData(cached);
+      setIsDashboardLoading(false);
+    }
+
+    const loadDashboardData = async (showLoading = !cached) => {
+      if (!isMounted) return;
+      await reloadDashboardTelemetry(showLoading);
     };
 
-    loadDashboardData(!alreadyVisited);
+    loadDashboardData(!cached);
 
-    // Realtime payment subscription (Dashboard_Live_Connection.md Section 5)
+    // Realtime payment + rollup subscription scoped to current company (works for all users/workspaces)
     const channel = supabaseBrowser
       .channel(`realtime_payments_${currentCompany.id}`)
       .on(
@@ -122,6 +162,21 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
           event: '*',
           schema: 'public',
           table: 'payments',
+          filter: `company_id=eq.${currentCompany.id}`,
+        },
+        async () => {
+          if (isMounted) {
+            await loadDashboardData(false);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'metric_rollups',
+          filter: `company_id=eq.${currentCompany.id}`,
         },
         async () => {
           if (isMounted) {
@@ -142,7 +197,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
       isMounted = false;
       supabaseBrowser.removeChannel(channel);
     };
-  }, [currentCompany.id]);
+  }, [currentCompany?.id]);
 
   // Recent Events one-time animation state across navigation
   const [shouldAnimateRows, setShouldAnimateRows] = useState<boolean>(
@@ -281,20 +336,36 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
 
   // Filter 1: Dynamic Sales Trend Result reacting to timeframe (Weekly | Monthly | Yearly)
   const salesTrendResult = useMemo(() => {
+    const liveRev = dashboardData ? Number(dashboardData.revenue) : null;
     const baseCompRev =
-      Number(currentCompany.revenue?.replace(/[^0-9]/g, "") || "") ||
-      (currentCompany as unknown as { baseRev?: number }).baseRev ||
-      48000;
+      liveRev !== null
+        ? liveRev
+        : Number(currentCompany?.revenue?.replace(/[^0-9]/g, "") || "") ||
+          (currentCompany as unknown as { baseRev?: number } | null)?.baseRev ||
+          0;
 
     // Company scale factor anchored to CloudNest benchmark ($54,798)
-    const companyScale = Math.min(1.35, Math.max(0.65, baseCompRev / 54798));
+    const companyScale = Math.min(1.35, Math.max(0.65, (baseCompRev || 20000) / 54798));
 
-    // Build map of live rollups grouped by month index (0-11) directly from Supabase
+    // Build map of live aggregated monthly rollups (summing all rows in each month)
     const monthMap = new Map<
       number,
       { revenue: number; paymentCount: number; customerCount: number; latestDate: string }
     >();
-    if (dashboardData?.history && dashboardData.history.length > 0) {
+    if (dashboardData?.monthlyHistory && dashboardData.monthlyHistory.length > 0) {
+      for (const m of dashboardData.monthlyHistory) {
+        const mIdx = m.monthIndex;
+        const safeRev = Number(m.revenue || 0);
+        const rawCust = Number(m.customerCount || 0);
+        const safeCust = rawCust > 10 ? rawCust : Math.max(120, Math.round(safeRev / 260));
+        monthMap.set(mIdx, {
+          revenue: safeRev,
+          paymentCount: Number(m.paymentCount || 0),
+          customerCount: safeCust,
+          latestDate: m.monthKey,
+        });
+      }
+    } else if (dashboardData?.history && dashboardData.history.length > 0) {
       for (const h of dashboardData.history) {
         const d = new Date(h.metricDate);
         if (!isNaN(d.getTime())) {
@@ -306,14 +377,12 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
             latestDate: h.metricDate,
           };
           const rawRev = Number(h.revenue || 0);
-          const safeRev = rawRev > 120000 ? Math.round(baseCompRev * 1.05) : rawRev;
           const rawCust = Number(h.customerCount || 0);
-          const safeCust = rawCust > 10 ? rawCust : Math.max(120, Math.round(safeRev / 260));
 
           monthMap.set(mIdx, {
-            revenue: Math.max(existing.revenue, safeRev),
+            revenue: existing.revenue + rawRev,
             paymentCount: existing.paymentCount + Number(h.paymentCount || 0),
-            customerCount: Math.max(existing.customerCount, safeCust),
+            customerCount: existing.customerCount + rawCust,
             latestDate: h.metricDate,
           });
         }
@@ -505,9 +574,12 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
       };
     });
 
-    const totalRevVal = currentCompany.revenue
-      ? currentCompany.revenue
-      : "$20,320";
+    const totalRevVal =
+      dashboardData !== null
+        ? `$${Number(dashboardData.revenue || 0).toLocaleString()}`
+        : currentCompany?.revenue
+        ? currentCompany.revenue
+        : "$0";
 
     const grandCells = totalActiveCells + totalNewCells || 1;
     const activePct = Math.round((totalActiveCells / grandCells) * 100);
@@ -521,13 +593,13 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
       activePct,
       newPct,
     };
-  }, [timeframe, dashboardData?.history, currentCompany]);
+  }, [timeframe, dashboardData, currentCompany]);
 
   // Filter 2: Dynamic Revenue Breakdown Result reacting to selectedCategoryPeriod
   const revenueBreakdownResult = useMemo(() => {
     const baseCompRev =
-      Number(currentCompany.revenue?.replace(/[^0-9]/g, "") || "") ||
-      (currentCompany as unknown as { baseRev?: number }).baseRev ||
+      Number(currentCompany?.revenue?.replace(/[^0-9]/g, "") || "") ||
+      (currentCompany as unknown as { baseRev?: number } | null)?.baseRev ||
       54000;
 
     // Find monthly rollups from database history
@@ -707,6 +779,9 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
     }
 
     addTransaction(newTx);
+    // Immediately reload live rollups & company totals for instant UI feedback
+    void reloadDashboardTelemetry(false);
+    void refreshCompanies();
 
     if (newTx.status === "Duplicated") {
       showActionToast(
@@ -724,14 +799,30 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
         className="flex flex-wrap items-center justify-between gap-4"
         data-purpose="header-greeting-controls"
       >
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <span>{currentCompany.name} Overview</span>
-            <LiveStatusDot status={socketStatus} isLoading={isDashboardLoading} size={9} />
-          </h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {auth.workspace.name} — Portfolio performance &amp; real-time operational telemetry
-          </p>
+        <div className="flex items-center gap-3">
+          {currentCompany && (
+            <CompanyAvatar
+              name={currentCompany.name}
+              initial={currentCompany.initial}
+              websiteDomain={currentCompany.websiteDomain}
+              logoUrl={currentCompany.logoUrl}
+              logoTone={currentCompany.logoTone}
+              size="lg"
+            />
+          )}
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+              {currentCompany ? (
+                <span>{currentCompany.name} Overview</span>
+              ) : (
+                <SkeletonBone width={220} height={28} borderRadius={6} />
+              )}
+              <LiveStatusDot status={socketStatus} isLoading={isOverviewLoading} size={9} />
+            </h1>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {auth.workspace.name} — Portfolio performance &amp; real-time operational telemetry
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2.5">
           {/* Interval Toggle (Daily / Weekly / Monthly) */}
@@ -809,7 +900,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
           <button
             onClick={() =>
               showActionToast(
-                `Exported ${currentCompany.name} metrics report as CSV.`,
+                `Exported ${currentCompany?.name || auth.workspace.name} metrics report as CSV.`,
               )
             }
             className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold hover:bg-black transition-colors shadow-sm cursor-pointer"
@@ -838,7 +929,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         data-purpose="kpi-metric-cards"
       >
-        {isDashboardLoading ? (
+        {isOverviewLoading || !currentCompany ? (
           <>
             <KpiCardSkeleton />
             <KpiCardSkeleton />
@@ -1159,7 +1250,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
               {/* Main Row: Dako nga figure on Left, Pill Switcher on Right */}
               <div className="flex items-center justify-between">
                 <div className="text-2xl font-bold text-gray-900 font-mono tracking-tight">
-                  {isDashboardLoading ? (
+                  {isOverviewLoading ? (
                     <SkeletonBone width={110} height={28} borderRadius={4} />
                   ) : (
                     <span key={timeframe} className="metric-crossfade inline-block">
@@ -1210,7 +1301,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
           </div>
 
           {/* Matrix Pixel Bar Chart Container / Shimmer Skeleton */}
-          {isDashboardLoading ? (
+          {isOverviewLoading ? (
             <SalesTrendSkeleton />
           ) : (
             <div
@@ -1422,7 +1513,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
               </button>
             </div>
             {/* Revenue Title, Amount, Date dropdown, and Design 2 Metadata Strip */}
-            {isDashboardLoading ? (
+            {isOverviewLoading ? (
               <div className="space-y-3 mt-3 select-none">
                 <div className="flex items-center justify-between">
                   <SkeletonBone width={120} height={28} borderRadius={6} />
@@ -1534,7 +1625,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
           </div>
 
           {/* Vertical High-Density Bar Graph Canvas / Shimmer Skeleton */}
-          {isDashboardLoading ? (
+          {isOverviewLoading ? (
             <RevenueBreakdownSkeleton />
           ) : (
             <div className="flex-1 flex flex-col justify-between mt-5 relative select-none">
@@ -1672,22 +1763,25 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
             <span className="text-xs text-gray-400 font-normal">
               ({filteredTransactions.length} records)
             </span>
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                (dashboardData?.status === "Delayed" || dashboardData?.status === "Estimated")
-                  ? "bg-amber-50 text-amber-700 border border-amber-200/70"
-                  : "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  (dashboardData?.status === "Delayed" || dashboardData?.status === "Estimated")
-                    ? "bg-amber-500 animate-pulse"
-                    : "bg-emerald-500"
-                }`}
-              />
-              <span>{dashboardData?.status || "Live"}</span>
-            </span>
+            {(dashboardData?.hasDelayedRollups ||
+              dashboardData?.status === "Delayed" ||
+              dashboardData?.status === "Estimated") ? (
+              <button
+                type="button"
+                onClick={handleReconcileDelayed}
+                disabled={isReconciling}
+                title="Backdated historical telemetry pending reconciliation — click to settle back to Live"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span>{isReconciling ? "Reconciling..." : "Delayed · Reconcile"}</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>{dashboardData?.status || "Live"}</span>
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2.5">
             <div className="relative w-56">
@@ -1825,7 +1919,7 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                {isDashboardLoading ? (
+                {isOverviewLoading ? (
                   Array.from({ length: 4 }).map((_, rIdx) => (
                     <tr key={`skel-row-${rIdx}`} className="hover:bg-gray-50/40">
                       <td className="py-3.5 px-2 text-center">
@@ -2053,21 +2147,25 @@ function PopulatedDashboardOverview({ currentCompany }: { currentCompany: Compan
       />
 
       {/* AI Screening Modal */}
-      <AiScreeningModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-        company={currentCompany}
-      />
+      {currentCompany && (
+        <AiScreeningModal
+          isOpen={isAiModalOpen}
+          onClose={() => setIsAiModalOpen(false)}
+          company={currentCompany}
+        />
+      )}
 
       {/* Add Payment Modal */}
-      <AddPaymentModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        onAddTransaction={handleAddTransaction}
-        companyId={currentCompany.id}
-        existingTransactions={transactions}
-        onAlert={showActionToast}
-      />
+      {currentCompany && (
+        <AddPaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          onAddTransaction={handleAddTransaction}
+          companyId={currentCompany.id}
+          existingTransactions={transactions}
+          onAlert={showActionToast}
+        />
+      )}
     </>
   );
 }

@@ -6,10 +6,52 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import type { Company, Transaction } from "@/types/company";
 import type { SystemAlert, TeamMessage } from "@/types/alerts";
+import type { CapTableHolding } from "@/types/captable";
+import type { AuditLedgerEvent } from "@/types/ledger";
+import type { StartupProspect } from "@/types/screening";
+import type { BoardMeeting } from "@/types/governance";
 import type { AuthUserContext } from "@/lib/auth/context";
+
+export interface DashboardSummaryCache {
+  metricDate: string;
+  monthKey?: string;
+  revenue: number;
+  paymentCount: number;
+  customerCount: number;
+  churnCount: number;
+  churnRate?: string;
+  status: string;
+  hasDelayedRollups?: boolean;
+  delayedDates?: string[];
+  revenueGrowth: number;
+  paymentGrowth: number;
+  customerGrowth: number;
+  churnGrowth: number;
+  conversionRate?: string;
+  conversionGrowth?: number;
+  monthlyHistory?: {
+    monthKey: string;
+    year: number;
+    monthIndex: number;
+    revenue: number;
+    paymentCount: number;
+    customerCount: number;
+    churnCount: number;
+    status: string;
+  }[];
+  history?: {
+    metricDate: string;
+    revenue: number;
+    paymentCount: number;
+    customerCount: number;
+    churnCount: number;
+    status: string;
+  }[];
+}
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import {
   getTransactionsCacheKey,
@@ -145,6 +187,16 @@ interface DashboardContextType {
   visitedPages: string[];
   isPageVisited: (pagePath: string) => boolean;
   markPageVisited: (pagePath: string) => void;
+  dashboardSummaryCache: Record<string, DashboardSummaryCache>;
+  setDashboardSummaryCache: (companyId: string, summary: DashboardSummaryCache) => void;
+  capTableCache: CapTableHolding[] | null;
+  setCapTableCache: (holdings: CapTableHolding[]) => void;
+  ledgerCache: Record<string, AuditLedgerEvent[]>;
+  setLedgerCache: (scopeKey: string, events: AuditLedgerEvent[]) => void;
+  screeningProspectsCache: StartupProspect[] | null;
+  setScreeningProspectsCache: (prospects: StartupProspect[]) => void;
+  governanceMeetingsCache: BoardMeeting[] | null;
+  setGovernanceMeetingsCache: (meetings: BoardMeeting[]) => void;
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(
@@ -154,16 +206,30 @@ const DashboardContext = createContext<DashboardContextType | undefined>(
 export function DashboardProvider({
   children,
   initialAuth,
+  initialCompanies,
 }: {
   children: React.ReactNode;
   initialAuth: AuthUserContext;
+  initialCompanies?: Company[];
 }) {
   const [auth, setAuth] = useState<AuthUserContext>(initialAuth);
   const isSeededWorkspace = auth.workspace.id === ARIS_SEEDED_WORKSPACE_ID;
+  const hasInitialCompanies = initialCompanies !== undefined;
 
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(
-    isSeededWorkspace ? "cloudnest" : ""
-  );
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(() => {
+    if (initialCompanies && initialCompanies.length > 0) {
+      if (isSeededWorkspace) {
+        const seededDefault = initialCompanies.find(
+          (c) =>
+            c.id.toLowerCase() === "cloudnest" ||
+            c.name.toLowerCase().includes("cloudnest")
+        );
+        if (seededDefault) return seededDefault.id;
+      }
+      return initialCompanies[0].id;
+    }
+    return isSeededWorkspace ? "cloudnest" : "";
+  });
   const [globalSearchQuery, setGlobalSearchQuery] = useState<string>("");
   const [actionToastMessage, setActionToastMessage] = useState<string | null>(
     null
@@ -178,9 +244,30 @@ export function DashboardProvider({
     []
   );
   const [visitedPages, setVisitedPages] = useState<string[]>([]);
+  const [dashboardSummaryCache, setDashboardSummaryCacheState] = useState<
+    Record<string, DashboardSummaryCache>
+  >({});
+  const [capTableCache, setCapTableCacheState] = useState<
+    CapTableHolding[] | null
+  >(null);
+  const [ledgerCache, setLedgerCacheState] = useState<
+    Record<string, AuditLedgerEvent[]>
+  >({});
+  const [screeningProspectsCache, setScreeningProspectsCacheState] = useState<
+    StartupProspect[] | null
+  >(null);
+  const [governanceMeetingsCache, setGovernanceMeetingsCacheState] = useState<
+    BoardMeeting[] | null
+  >(null);
 
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [isCompaniesLoading, setIsCompaniesLoading] = useState<boolean>(true);
+  const [companies, setCompanies] = useState<Company[]>(initialCompanies ?? []);
+  const [isCompaniesLoading, setIsCompaniesLoading] = useState<boolean>(
+    !hasInitialCompanies
+  );
+  const hasLoadedCompaniesRef = useRef<boolean>(hasInitialCompanies);
+  const loadedWorkspaceIdRef = useRef<string | null>(
+    hasInitialCompanies ? initialAuth.workspace.id : null
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isTransactionsLoading, setIsTransactionsLoading] =
     useState<boolean>(true);
@@ -256,6 +343,12 @@ export function DashboardProvider({
     setTransactions([]);
     setAlerts([]);
     setMessages([]);
+    setDashboardSummaryCacheState({});
+    setCapTableCacheState(null);
+    setLedgerCacheState({});
+    setScreeningProspectsCacheState(null);
+    setGovernanceMeetingsCacheState(null);
+    setVisitedPages([]);
     supabaseBrowser.removeAllChannels();
     if (typeof window !== "undefined") {
       try {
@@ -300,6 +393,44 @@ export function DashboardProvider({
     );
   }, []);
 
+  const setDashboardSummaryCache = useCallback(
+    (companyId: string, summary: DashboardSummaryCache) => {
+      setDashboardSummaryCacheState((prev) => ({
+        ...prev,
+        [companyId]: summary,
+      }));
+    },
+    []
+  );
+
+  const setCapTableCache = useCallback((holdings: CapTableHolding[]) => {
+    setCapTableCacheState(holdings);
+  }, []);
+
+  const setLedgerCache = useCallback(
+    (scopeKey: string, events: AuditLedgerEvent[]) => {
+      setLedgerCacheState((prev) => ({
+        ...prev,
+        [scopeKey]: events,
+      }));
+    },
+    []
+  );
+
+  const setScreeningProspectsCache = useCallback(
+    (prospects: StartupProspect[]) => {
+      setScreeningProspectsCacheState(prospects);
+    },
+    []
+  );
+
+  const setGovernanceMeetingsCache = useCallback(
+    (meetings: BoardMeeting[]) => {
+      setGovernanceMeetingsCacheState(meetings);
+    },
+    []
+  );
+
   const showActionToast = useCallback((msg: string) => {
     setActionToastMessage(msg);
     setTimeout(() => setActionToastMessage(null), 3000);
@@ -307,7 +438,9 @@ export function DashboardProvider({
 
   const refreshCompanies = useCallback(async () => {
     try {
-      setIsCompaniesLoading(true);
+      if (!hasLoadedCompaniesRef.current) {
+        setIsCompaniesLoading(true);
+      }
       const res = await fetch("/api/companies", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
@@ -333,11 +466,19 @@ export function DashboardProvider({
     } catch (err) {
       console.warn("Failed to load live companies:", err);
     } finally {
+      hasLoadedCompaniesRef.current = true;
       setIsCompaniesLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    if (
+      hasLoadedCompaniesRef.current &&
+      loadedWorkspaceIdRef.current === auth.workspace.id
+    ) {
+      return;
+    }
+    loadedWorkspaceIdRef.current = auth.workspace.id;
     refreshCompanies();
   }, [auth.workspace.id, refreshCompanies]);
 
@@ -415,7 +556,7 @@ export function DashboardProvider({
     refreshTransactions();
   }, [currentCompany, txCacheKey, refreshTransactions]);
 
-  // RLS-enforced Realtime payment subscription
+  // RLS-enforced Realtime payment & metric rollup subscription (all users & workspaces)
   useEffect(() => {
     if (!currentCompany) return;
     const channel = supabaseBrowser
@@ -429,6 +570,18 @@ export function DashboardProvider({
         },
         () => {
           refreshTransactions();
+          refreshCompanies();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "metric_rollups",
+        },
+        () => {
+          refreshCompanies();
         }
       )
       .subscribe();
@@ -436,7 +589,7 @@ export function DashboardProvider({
     return () => {
       supabaseBrowser.removeChannel(channel);
     };
-  }, [auth.workspace.id, currentCompany, refreshTransactions]);
+  }, [auth.workspace.id, currentCompany, refreshTransactions, refreshCompanies]);
 
   const triggerNotification = useCallback(
     (alertData: {
@@ -649,6 +802,16 @@ export function DashboardProvider({
         visitedPages,
         isPageVisited,
         markPageVisited,
+        dashboardSummaryCache,
+        setDashboardSummaryCache,
+        capTableCache,
+        setCapTableCache,
+        ledgerCache,
+        setLedgerCache,
+        screeningProspectsCache,
+        setScreeningProspectsCache,
+        governanceMeetingsCache,
+        setGovernanceMeetingsCache,
       }}
     >
       {children}

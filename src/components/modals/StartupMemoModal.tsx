@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { StartupProspect } from '@/types/screening';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 
 interface StartupMemoModalProps {
     startup: StartupProspect | null;
@@ -26,9 +27,14 @@ export function StartupMemoModal({
                 {/* Header */}
                 <div className="flex items-start justify-between border-b border-gray-100 pb-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                            {startup.initial}
-                        </div>
+                        <CompanyAvatar
+                            name={startup.name}
+                            initial={startup.initial}
+                            websiteDomain={startup.websiteDomain}
+                            logoUrl={startup.logoUrl}
+                            logoTone={startup.logoTone}
+                            size="lg"
+                        />
                         <div>
                             <div className="flex items-center gap-2">
                                 <h3 className="text-base font-bold text-gray-900 tracking-tight">{startup.name}</h3>

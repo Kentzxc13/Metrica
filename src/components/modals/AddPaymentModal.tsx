@@ -22,12 +22,14 @@ export function AddPaymentModal({
 }: AddPaymentModalProps) {
     const [newCustomer, setNewCustomer] = useState<string>('');
     const [newEventCode, setNewEventCode] = useState<string>('');
+    const [autoSuggestedCode, setAutoSuggestedCode] = useState<string>('');
     const [newProduct, setNewProduct] = useState<string>('');
     const [newAmount, setNewAmount] = useState<string>('');
+    const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
     const [errorMsg, setErrorMsg] = useState<string>('');
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-    // Compute next suggested sequential Event Code on modal open
+    // Compute next suggested sequential Event Code & default today's date on modal open
     useEffect(() => {
         if (!isOpen) return;
 
@@ -44,6 +46,8 @@ export function AddPaymentModal({
 
         const nextCode = `#evt_${maxNum + 1}`;
         setNewEventCode(nextCode);
+        setAutoSuggestedCode(nextCode);
+        setPaymentDate(new Date().toISOString().slice(0, 10));
         setErrorMsg('');
         setIsSubmitting(false);
     }, [isOpen, existingTransactions]);
@@ -67,19 +71,23 @@ export function AddPaymentModal({
                 }
             }
         });
-        const formattedCode = newEventCode.trim() || `#evt_${maxNum + 1}`;
-        const normalizedTargetCode = formattedCode.toLowerCase();
+        const rawEnteredCode = newEventCode.trim() || `#evt_${maxNum + 1}`;
+        const formattedCode = rawEnteredCode.startsWith('#') ? rawEnteredCode : `#${rawEnteredCode}`;
+        const userEditedCode = formattedCode.toLowerCase() !== autoSuggestedCode.toLowerCase();
         const formattedRevenue = `$${Number(newAmount).toLocaleString()}`;
         const targetProduct = newProduct.trim() || 'Standard SaaS License';
 
-        // Duplicate Detection: Check if same customer, product, and amount already exists
-        const fingerprintDuplicate = existingTransactions.find(
-            (t) =>
-                t.customer.trim().toLowerCase() === newCustomer.trim().toLowerCase() &&
-                t.product.trim().toLowerCase() === targetProduct.toLowerCase() &&
-                (t.totalRevenue === formattedRevenue || 
-                 t.totalRevenue.replace(/[^0-9.]/g, '') === Number(newAmount).toString())
-        );
+        // If user kept auto-generated code, check fingerprint duplicate;
+        // if user typed an explicit Event ID, let the server Idempotency Engine enforce exact 409 rejection.
+        const fingerprintDuplicate = !userEditedCode
+            ? existingTransactions.find(
+                (t) =>
+                    t.customer.trim().toLowerCase() === newCustomer.trim().toLowerCase() &&
+                    t.product.trim().toLowerCase() === targetProduct.toLowerCase() &&
+                    (t.totalRevenue === formattedRevenue ||
+                        t.totalRevenue.replace(/[^0-9.]/g, '') === Number(newAmount).toString())
+            )
+            : undefined;
 
         const isDuplicate = Boolean(fingerprintDuplicate);
         const txStatus = isDuplicate ? 'Duplicated' : 'Success';
@@ -88,6 +96,12 @@ export function AddPaymentModal({
         if (isDuplicate && onAlert) {
             onAlert(`⚠️ Duplicate Event Detected: ${newCustomer.trim()} with identical product and amount was already recorded. Tagged as Duplicated.`);
         }
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const targetTimestamp =
+            paymentDate && paymentDate !== todayStr
+                ? `${paymentDate}T12:00:00.000Z`
+                : new Date().toISOString();
 
         const paymentId = formattedCode.replace(/^#/, '');
         setIsSubmitting(true);
@@ -101,14 +115,18 @@ export function AddPaymentModal({
                 },
                 body: JSON.stringify({
                     payment_id: paymentId,
-                    company_id: companyId || 'c-cloudnest',
+                    company_id: companyId,
                     amount: Number(newAmount),
                     currency: 'USD',
-                    payment_timestamp: new Date().toISOString(),
+                    payment_timestamp: targetTimestamp,
                     customer: newCustomer.trim(),
                     product: targetProduct,
                     status: isDuplicate ? 'DUPLICATED' : 'PROCESSED',
                     is_duplicate: isDuplicate,
+                    raw_payload: {
+                        event_type: 'payment.succeeded',
+                        source: 'manual_entry',
+                    },
                 }),
             });
 
@@ -189,20 +207,37 @@ export function AddPaymentModal({
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-3">
-                    {/* Automatic Event Code Display (no manual input needed) */}
-                    <div className="flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-xl">
+                    {/* Editable Event Code & Payment Date (auto-filled by default) */}
+                    <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                            <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">
-                                Event Code (Automatic)
-                            </span>
-                            <span className="font-mono text-xs font-bold text-gray-900">
-                                {newEventCode || '#evt_9414'}
-                            </span>
+                            <label className="flex items-center justify-between text-xs font-semibold text-gray-700 mb-1">
+                                <span>Event ID</span>
+                                <span className="text-[10px] font-medium text-emerald-700">Auto / Custom</span>
+                            </label>
+                            <input
+                                value={newEventCode}
+                                onChange={(e) => {
+                                    setNewEventCode(e.target.value);
+                                    if (errorMsg) setErrorMsg('');
+                                }}
+                                placeholder="#evt_9414 or manual_2001"
+                                className="w-full px-3 py-2 font-mono text-xs font-semibold border border-gray-200 rounded-xl bg-gray-50/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-black"
+                            />
                         </div>
-                        <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/60 font-medium px-2 py-0.5 rounded-full flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Auto Idempotency Key
-                        </span>
+                        <div>
+                            <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                Payment Date
+                            </label>
+                            <input
+                                type="date"
+                                value={paymentDate}
+                                onChange={(e) => {
+                                    setPaymentDate(e.target.value);
+                                    if (errorMsg) setErrorMsg('');
+                                }}
+                                className="w-full px-3 py-2 font-mono text-xs border border-gray-200 rounded-xl bg-gray-50/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-black"
+                            />
+                        </div>
                     </div>
 
                     <div>

@@ -136,6 +136,8 @@ export function normalizeStripeToPayment(
 
     const obj = event.data.object;
     const eventType = String(event.type || '');
+    const lowerType = eventType.toLowerCase();
+    const isSubscriptionEvent = lowerType.includes('subscription');
     let status: 'PROCESSED' | 'FAILED' | 'REFUNDED' | 'PENDING' = 'PROCESSED';
 
     let amountCents = 0;
@@ -147,13 +149,21 @@ export function normalizeStripeToPayment(
         amountCents = obj.amount_refunded;
     } else if (typeof obj.total === 'number') {
         amountCents = obj.total;
+    } else if (typeof obj.plan?.amount === 'number') {
+        amountCents = obj.plan.amount;
+    } else if (typeof obj.items?.data?.[0]?.price?.unit_amount === 'number') {
+        amountCents = obj.items.data[0].price.unit_amount;
     }
 
-    if (eventType.includes('payment_failed') || eventType.includes('failed')) {
+    if (lowerType.includes('payment_failed') || lowerType.includes('failed')) {
         status = 'FAILED';
-    } else if (eventType.includes('refund') || eventType.includes('deleted') || eventType.includes('canceled')) {
+    } else if (
+        lowerType.includes('refund') ||
+        lowerType.includes('deleted') ||
+        lowerType.includes('cancel')
+    ) {
         status = 'REFUNDED';
-    } else if (eventType.includes('pending') || eventType.includes('processing')) {
+    } else if (lowerType.includes('pending') || lowerType.includes('processing')) {
         status = 'PENDING';
     } else {
         status = 'PROCESSED';
@@ -176,8 +186,9 @@ export function normalizeStripeToPayment(
     const product =
         obj.description ||
         obj.metadata?.product_name ||
+        obj.plan?.nickname ||
         obj.lines?.data?.[0]?.description ||
-        'Metrica Platform License';
+        (isSubscriptionEvent ? 'SaaS Subscription Plan' : 'Metrica Platform License');
 
     const metadataCompanyId = obj.metadata?.company_id || obj.metadata?.company || fallbackCompanyId;
 
@@ -185,8 +196,18 @@ export function normalizeStripeToPayment(
         ? new Date(event.created * 1000).toISOString()
         : new Date().toISOString();
 
+    const subscriptionId = isSubscriptionEvent
+        ? (obj.subscription || obj.id || undefined)
+        : (obj.subscription || undefined);
+
+    // For subscription lifecycle events, prefer unique event.id so multiple lifecycle events
+    // (created/updated/deleted) for the same subscription_id do not collide on payment_id.
+    const paymentId = isSubscriptionEvent
+        ? (event.id || `${obj.id}_${lowerType}`)
+        : (obj.id || `evt_${event.id}`);
+
     return {
-        payment_id: obj.id || `evt_${event.id}`,
+        payment_id: paymentId,
         amount,
         currency,
         payment_timestamp: paymentTimestamp,
@@ -194,7 +215,11 @@ export function normalizeStripeToPayment(
         customer,
         product,
         metadata_company_id: metadataCompanyId,
-        raw_payload: event,
+        raw_payload: {
+            ...event,
+            event_type: eventType,
+            ...(subscriptionId ? { subscription_id: subscriptionId } : {}),
+        },
     };
 }
 

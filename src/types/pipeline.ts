@@ -3,11 +3,14 @@ export interface DataPipeline {
     name: string;
     companyName: string;
     initials: string;
-    protocol: 'REST Webhook' | 'Stripe Connect' | 'GraphQL Real-Time' | 'OAuth 2.0 Ingestion';
-    endpoint: string;
+    protocol: 'Stripe Managed' | 'Signed Webhook' | 'GraphQL Real-Time' | 'OAuth 2.0 Ingestion';
+    connectorId: string;
+    transportMode: string;
     syncRate: string;
     latency: string;
     lastPayloadSynced: string;
     status: 'Healthy' | 'Syncing' | 'Degraded';
-    sha256Verification: string;
+    verificationScheme: string;
+    keyFingerprint: string;
+    lastKeyRotated: string;
 }

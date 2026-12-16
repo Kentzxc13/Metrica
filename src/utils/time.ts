@@ -95,3 +95,29 @@ export function formatTimeClean(timestamp?: string | Date | number): string {
   }
   return String(timestamp);
 }
+
+/**
+ * Formats ISO date string into exact calendar date + time in UTC: "2026-09-02 09:00:00 UTC"
+ */
+export function formatDateTimeClean(timestamp?: string | Date | number): string {
+  if (!timestamp) return "—";
+  const parsed =
+    timestamp instanceof Date
+      ? timestamp
+      : typeof timestamp === "number"
+      ? new Date(timestamp)
+      : new Date(String(timestamp).replace(" ", "T"));
+
+  if (Number.isNaN(parsed.getTime())) {
+    return formatTimeClean(timestamp);
+  }
+
+  const yyyy = parsed.getUTCFullYear();
+  const mm = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(parsed.getUTCDate()).padStart(2, "0");
+  const hh = String(parsed.getUTCHours()).padStart(2, "0");
+  const min = String(parsed.getUTCMinutes()).padStart(2, "0");
+  const sec = String(parsed.getUTCSeconds()).padStart(2, "0");
+
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec} UTC`;
+}

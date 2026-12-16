@@ -5,8 +5,9 @@ import { useDashboard } from '@/context/DashboardContext';
 import { AuditLedgerEvent } from '@/types/ledger';
 import { AuditEventModal } from '@/components/modals/AuditEventModal';
 import { StripeSimulatorModal } from '@/components/dev/StripeSimulatorModal';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { supabaseBrowser } from '@/lib/supabase-browser';
-import { formatTimeClean, getRelativeTime } from '@/utils/time';
+import { formatDateTimeClean, getRelativeTime } from '@/utils/time';
 import { SkeletonBone, KpiCardSkeleton } from '@/components/SkeletonShimmer';
 import { LiveStatusDot } from '@/components/LiveStatusDot';
 
@@ -15,12 +16,28 @@ import { LiveStatusDot } from '@/components/LiveStatusDot';
 let hasEverAnimatedLedger = false;
 
 export default function EventLedgerPage() {
-    const { globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
-    const alreadyVisited = isPageVisited('/ledger');
+    const {
+        currentCompany,
+        globalSearchQuery,
+        showActionToast,
+        markPageVisited,
+        ledgerCache,
+        setLedgerCache,
+    } = useDashboard();
 
-    // --- Ledger data state ---
-    const [auditEvents, setAuditEvents] = useState<AuditLedgerEvent[]>([]);
-    const [isLoading, setIsLoading] = useState(!alreadyVisited);
+    // --- Ledger data state (Stale-While-Revalidate via DashboardContext) ---
+    const [scopeMode, setScopeMode] = useState<'company' | 'all'>('company');
+    const scopeKey =
+        scopeMode === 'company' && currentCompany?.id
+            ? currentCompany.id
+            : 'all';
+    const cachedForScope = ledgerCache[scopeKey];
+    const [auditEvents, setAuditEvents] = useState<AuditLedgerEvent[]>(
+        () => cachedForScope ?? []
+    );
+    const [isLoading, setIsLoading] = useState<boolean>(
+        () => cachedForScope === undefined
+    );
 
     // One-time staggered row animation state across navigation
     const [shouldAnimateRows, setShouldAnimateRows] = useState<boolean>(() => hasEverAnimatedLedger);
@@ -74,31 +91,57 @@ export default function EventLedgerPage() {
         return () => window.clearInterval(timer);
     }, []);
 
-    // Load ledger events and subscribe to live Supabase payment changes
+    // Load ledger events scoped by selected company (or entire workspace) and subscribe to live Supabase changes
     useEffect(() => {
         let isMounted = true;
+        const cachedEvents = ledgerCache[scopeKey];
+        const hasCachedData = cachedEvents !== undefined;
+
+        if (hasCachedData) {
+            setAuditEvents(cachedEvents);
+            setIsLoading(false);
+        } else {
+            setIsLoading(true);
+        }
 
         const loadLedgerEvents = async (showLoading = false) => {
+            const startedAt = Date.now();
             try {
                 if (showLoading) {
                     setIsLoading(true);
                 }
 
-                const response = await fetch('/api/ledger');
+                const queryUrl =
+                    scopeMode === 'company' && currentCompany?.id
+                        ? `/api/ledger?company_id=${encodeURIComponent(currentCompany.id)}`
+                        : '/api/ledger';
+
+                const response = await fetch(queryUrl, { cache: 'no-store' });
 
                 if (!response.ok) {
                     throw new Error('Failed to load ledger events');
                 }
 
                 const data = await response.json();
+                const events: AuditLedgerEvent[] = Array.isArray(data.events)
+                    ? data.events
+                    : [];
+
+                if (showLoading) {
+                    const elapsed = Date.now() - startedAt;
+                    if (elapsed < 300) {
+                        await new Promise((r) => setTimeout(r, 300 - elapsed));
+                    }
+                }
 
                 if (isMounted) {
-                    setAuditEvents(data.events || []);
+                    setAuditEvents(events);
+                    setLedgerCache(scopeKey, events);
                 }
             } catch (error) {
                 console.error('Failed to load ledger events:', error);
 
-                if (isMounted) {
+                if (isMounted && showLoading) {
                     setAuditEvents([]);
                 }
             } finally {
@@ -111,8 +154,8 @@ export default function EventLedgerPage() {
             }
         };
 
-        // Initial ledger load
-        loadLedgerEvents(!alreadyVisited);
+        // Initial ledger load (shimmer only when scope has no cached data yet)
+        loadLedgerEvents(!hasCachedData);
 
         // Smart polling ticker (every 3 seconds) as bulletproof fallback if WebSocket replication is delayed/disabled
         const pollInterval = window.setInterval(() => {
@@ -132,7 +175,7 @@ export default function EventLedgerPage() {
 
         // Subscribe to live payment changes via Supabase WebSocket
         const channel = supabaseBrowser
-            .channel('metrica-event-ledger')
+            .channel(`metrica-event-ledger-${scopeMode}-${currentCompany?.id || 'all'}`)
             .on(
                 'postgres_changes',
                 {
@@ -140,23 +183,11 @@ export default function EventLedgerPage() {
                     schema: 'public',
                     table: 'payments',
                 },
-                async (payload) => {
-                    console.log(
-                        '[Ledger Realtime] Payment change received:',
-                        payload
-                    );
-
-                    // Refresh the formatted ledger data after a
-                    // database change is received.
+                async () => {
                     await loadLedgerEvents(false);
                 }
             )
-            .subscribe((status) => {
-                console.log(
-                    '[Ledger Realtime] Subscription status:',
-                    status
-                );
-            });
+            .subscribe();
 
         return () => {
             isMounted = false;
@@ -165,7 +196,8 @@ export default function EventLedgerPage() {
             window.removeEventListener('focus', handleVisibilityChange);
             supabaseBrowser.removeChannel(channel);
         };
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentCompany?.id, scopeMode, scopeKey]);
 
     // --- Derived KPI metrics ---
     const totalEvents = auditEvents.length;
@@ -338,7 +370,35 @@ export default function EventLedgerPage() {
                     <p className="text-xs text-gray-400 mt-0.5">Immutable financial telemetry &amp; real-time webhook audit trail</p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                    {/* Company Scope Toggle: Selected Company vs All Workspace Companies */}
+                    {currentCompany && (
+                        <div className="inline-flex rounded-xl bg-gray-100 p-0.5 text-xs font-medium text-gray-600">
+                            <button
+                                type="button"
+                                onClick={() => setScopeMode('company')}
+                                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                                    scopeMode === 'company'
+                                        ? 'bg-white text-black font-semibold shadow-xs'
+                                        : 'hover:text-black'
+                                }`}
+                            >
+                                {currentCompany.name}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setScopeMode('all')}
+                                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                                    scopeMode === 'all'
+                                        ? 'bg-white text-black font-semibold shadow-xs'
+                                        : 'hover:text-black'
+                                }`}
+                            >
+                                All Companies
+                            </button>
+                        </div>
+                    )}
+
                     {/* Event Category Filter Dropdown (White Selector) */}
                     <div className="relative">
                         <button
@@ -632,7 +692,7 @@ export default function EventLedgerPage() {
                                         className={`hover:bg-gray-50/70 transition-colors cursor-pointer group ${rowClass}`}>
                                         {/* Timestamp */}
                                         <td className="py-3.5 px-3">
-                                            <div className="font-mono text-xs font-bold text-gray-900" suppressHydrationWarning>{formatTimeClean(evt.timestamp)}</div>
+                                            <div className="font-mono text-xs font-bold text-gray-900 whitespace-nowrap" suppressHydrationWarning>{formatDateTimeClean(evt.timestamp)}</div>
                                             <span className="text-[10px] text-gray-400" suppressHydrationWarning>{getRelativeTime(evt.timestamp, evt.relativeTime)}</span>
                                         </td>
 
@@ -644,8 +704,13 @@ export default function EventLedgerPage() {
 
                                         {/* Customer & Workspace */}
                                         <td className="py-3.5 px-3">
-                                            <div className="font-bold text-gray-900">{evt.customer}</div>
-                                            <span className="text-[11px] text-gray-400">{evt.company}</span>
+                                            <div className="flex items-center gap-2.5">
+                                                <CompanyAvatar name={evt.company} size="sm" />
+                                                <div className="min-w-0">
+                                                    <div className="font-bold text-gray-900 truncate">{evt.customer}</div>
+                                                    <span className="text-[11px] text-gray-400 truncate block">{evt.company}</span>
+                                                </div>
+                                            </div>
                                         </td>
 
                                         {/* MRR Movement */}

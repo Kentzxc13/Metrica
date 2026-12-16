@@ -4,43 +4,78 @@ import { useEffect, useState } from 'react';
 import { useDashboard } from '@/context/DashboardContext';
 import { CapTableHolding } from '@/types/captable';
 import { CapTableInspectorModal } from '@/components/modals/CapTableInspectorModal';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { SkeletonBone, KpiCardSkeleton } from '@/components/SkeletonShimmer';
 import { LiveStatusDot } from '@/components/LiveStatusDot';
 
 export default function CapTableOwnershipPage() {
-    const { globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
-    const alreadyVisited = isPageVisited('/captable');
+    const {
+        globalSearchQuery,
+        showActionToast,
+        markPageVisited,
+        capTableCache,
+        setCapTableCache,
+    } = useDashboard();
 
-    const [capTableHoldings, setCapTableHoldings] = useState<CapTableHolding[]>([]);
-    const [isLoading, setIsLoading] = useState(!alreadyVisited);
+    const [capTableHoldings, setCapTableHoldings] = useState<CapTableHolding[]>(
+        () => capTableCache ?? []
+    );
+    const [isLoading, setIsLoading] = useState<boolean>(
+        () => capTableCache === null
+    );
     const [capTableStageFilter, setCapTableStageFilter] = useState<'All' | 'Series A' | 'Seed'>('All');
     const [selectedHoldingForModal, setSelectedHoldingForModal] = useState<CapTableHolding | null>(null);
 
     useEffect(() => {
-        const loadCapTable = async () => {
-            try {
-                if (!alreadyVisited) setIsLoading(true);
+        let isMounted = true;
+        const shouldShowSkeleton = capTableCache === null;
 
-                const response = await fetch('/api/captable');
+        const loadCapTable = async () => {
+            const startedAt = Date.now();
+            try {
+                if (shouldShowSkeleton) setIsLoading(true);
+
+                const response = await fetch('/api/captable', { cache: 'no-store' });
 
                 if (!response.ok) {
                     throw new Error('Failed to load cap table');
                 }
 
                 const data = await response.json();
+                const holdings: CapTableHolding[] = Array.isArray(data.holdings)
+                    ? data.holdings
+                    : [];
 
-                setCapTableHoldings(data.holdings || []);
+                if (shouldShowSkeleton) {
+                    const elapsed = Date.now() - startedAt;
+                    if (elapsed < 300) {
+                        await new Promise((r) => setTimeout(r, 300 - elapsed));
+                    }
+                }
+
+                if (isMounted) {
+                    setCapTableHoldings(holdings);
+                    setCapTableCache(holdings);
+                }
             } catch (error) {
                 console.error('Failed to load cap table:', error);
-                setCapTableHoldings([]);
+                if (isMounted && shouldShowSkeleton) {
+                    setCapTableHoldings([]);
+                }
             } finally {
-                setIsLoading(false);
-                markPageVisited('/captable');
+                if (isMounted) {
+                    setIsLoading(false);
+                    markPageVisited('/captable');
+                }
             }
         };
 
         loadCapTable();
-    }, [alreadyVisited, markPageVisited]);
+        return () => {
+            isMounted = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Filtered holdings (driven by Global Header Search & Stage Filter)
     const filteredCapTableHoldings = capTableHoldings.filter(h => {
@@ -165,18 +200,10 @@ export default function CapTableOwnershipPage() {
                             </div>
                             <div className="flex items-baseline gap-1.5">
                                 <span className="text-2xl font-bold font-mono text-gray-900 tracking-tight">
-                                    {isLoading ? (
-                                        <SkeletonBone width={110} height={26} borderRadius={4} />
-                                    ) : (
-                                        formatKpiMoney(totalFairValue)
-                                    )}
+                                    {formatKpiMoney(totalFairValue)}
                                 </span>
                                 <span className="text-xs text-emerald-600 font-medium">
-                                    {isLoading ? (
-                                        <SkeletonBone width={50} height={16} borderRadius={3} />
-                                    ) : (
-                                        formatKpiMoney(totalUnrealizedGain)
-                                    )}
+                                    {formatKpiMoney(totalUnrealizedGain)}
                                 </span>
                             </div>
                         </div>
@@ -208,11 +235,7 @@ export default function CapTableOwnershipPage() {
                             </div>
                             <div className="flex items-baseline gap-1.5">
                                 <span className="text-2xl font-bold font-mono text-gray-900 tracking-tight">
-                                    {isLoading ? (
-                                        <SkeletonBone width={70} height={26} borderRadius={4} />
-                                    ) : (
-                                        `${weightedMoic.toFixed(2)}x`
-                                    )}
+                                    {`${weightedMoic.toFixed(2)}x`}
                                 </span>
                                 <span className="text-xs text-gray-400 font-normal">Multiple</span>
                             </div>
@@ -245,11 +268,7 @@ export default function CapTableOwnershipPage() {
                             </div>
                             <div className="flex items-baseline gap-1.5">
                                 <span className="text-2xl font-bold font-mono text-gray-900 tracking-tight">
-                                    {isLoading ? (
-                                        <SkeletonBone width={80} height={26} borderRadius={4} />
-                                    ) : (
-                                        `+${weightedIrr.toFixed(1)}%`
-                                    )}
+                                    {`+${weightedIrr.toFixed(1)}%`}
                                 </span>
                                 <span className="text-xs text-emerald-600 font-normal">Annualized</span>
                             </div>
@@ -382,12 +401,17 @@ export default function CapTableOwnershipPage() {
                                     onClick={() => setSelectedHoldingForModal(h)}
                                     className="hover:bg-gray-50/70 transition-colors cursor-pointer group"
                                 >
-                                    {/* Venture Column: Monogram + Ticker */}
+                                    {/* Venture Column: Brand Logo + Ticker */}
                                     <td className="py-3.5 px-3">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
-                                                {h.initials}
-                                            </div>
+                                            <CompanyAvatar
+                                                name={h.companyName}
+                                                initial={h.initials}
+                                                websiteDomain={h.websiteDomain}
+                                                logoUrl={h.logoUrl}
+                                                logoTone={h.logoTone}
+                                                size="md"
+                                            />
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="font-bold text-gray-900 group-hover:text-black">{h.companyName}</span>

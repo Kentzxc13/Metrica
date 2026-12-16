@@ -1,7 +1,19 @@
 import { NextResponse } from 'next/server';
 import { requireWorkspaceContext } from '@/lib/auth/context';
+import {
+    extractEventTypeFromPayload,
+    isCancellationEventType,
+    isSubscriptionCreatedEventType,
+    isSubscriptionUpdatedEventType,
+} from '@/lib/metrics-rollup';
 
-function formatStatus(status: string | null) {
+function formatStatus(status: string | null, eventType?: string) {
+    if (eventType && isCancellationEventType(eventType)) {
+        return 'Delivered 200 OK';
+    }
+    if (eventType && eventType.toLowerCase().includes('refund')) {
+        return 'Refunded';
+    }
     switch (status?.toUpperCase()) {
         case 'PROCESSED':
             return 'Delivered 200 OK';
@@ -12,6 +24,9 @@ function formatStatus(status: string | null) {
         case 'REFUNDED':
             return 'Refunded';
 
+        case 'DUPLICATED':
+            return 'Duplicated';
+
         case 'PENDING':
             return 'Pending Retry';
 
@@ -20,7 +35,17 @@ function formatStatus(status: string | null) {
     }
 }
 
-function getCategory(status: string | null) {
+function getCategory(status: string | null, eventType?: string) {
+    if (eventType) {
+        if (isCancellationEventType(eventType)) return 'Churn & Cancellation';
+        if (isSubscriptionCreatedEventType(eventType)) return 'New Subscription';
+        if (isSubscriptionUpdatedEventType(eventType)) return 'Subscription Update';
+        if (eventType.toLowerCase().includes('fail')) return 'Failed Billing';
+        if (eventType.toLowerCase().includes('refund')) return 'Refund & Dispute';
+        if (eventType.toLowerCase().includes('payment') || eventType.toLowerCase().includes('charge') || eventType.toLowerCase().includes('invoice')) {
+            return 'Payment Received';
+        }
+    }
     switch (status?.toUpperCase()) {
         case 'FAILED':
             return 'Failed Billing';
@@ -29,26 +54,10 @@ function getCategory(status: string | null) {
             return 'Churn & Cancellation';
 
         case 'PROCESSED':
-            return 'New Subscription';
+            return 'Payment Received';
 
         default:
             return 'Audit & Security';
-    }
-}
-
-function getEventName(status: string | null) {
-    switch (status?.toUpperCase()) {
-        case 'FAILED':
-            return 'invoice.payment_failed';
-
-        case 'REFUNDED':
-            return 'customer.subscription.deleted';
-
-        case 'PROCESSED':
-            return 'customer.subscription.created';
-
-        default:
-            return 'payment.event.received';
     }
 }
 
@@ -118,6 +127,7 @@ export async function GET(request: Request) {
                 status,
                 customer,
                 product,
+                raw_payload,
                 verification_hash,
                 companies (
                     id,
@@ -155,9 +165,15 @@ export async function GET(request: Request) {
             const currency = payment.currency || 'PHP';
 
             const status = payment.status || 'PENDING';
+            const rawPayload = (payment.raw_payload && typeof payment.raw_payload === 'object')
+                ? (payment.raw_payload as Record<string, unknown>)
+                : null;
+            const eventName = extractEventTypeFromPayload(rawPayload, status);
+            const isCancellation = isCancellationEventType(eventName);
             const isFailed =
                 status.toUpperCase() === 'FAILED' ||
-                status.toUpperCase() === 'REFUNDED';
+                status.toUpperCase() === 'REFUNDED' ||
+                isCancellation;
 
             const companyName =
                 payment.companies?.name || 'Unknown Company';
@@ -173,8 +189,8 @@ export async function GET(request: Request) {
                 code: `#${payment.payment_id}`,
                 timestamp,
                 relativeTime: formatRelativeTime(timestamp),
-                name: getEventName(status),
-                category: getCategory(status),
+                name: eventName,
+                category: getCategory(status, eventName),
                 customer: payment.customer || 'Unknown Customer',
                 company: companyName,
 
@@ -185,8 +201,8 @@ export async function GET(request: Request) {
                 isPositive: !isFailed && status.toUpperCase() === 'PROCESSED',
                 isNegative: isFailed,
 
-                gateway: 'Supabase Payment API',
-                status: formatStatus(status),
+                gateway: rawPayload?.object === 'event' ? 'Stripe Webhook' : 'Supabase Payment API',
+                status: formatStatus(status, eventName),
 
                 payload: {
                     invoiceId: payment.payment_id,

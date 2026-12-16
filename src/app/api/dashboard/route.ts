@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWorkspaceContext } from '@/lib/auth/context';
+import {
+    aggregateCompanyRollups,
+    reconstructSubscriptionTimelines,
+    type MetricRollupRow,
+} from '@/lib/metrics-rollup';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -87,18 +92,33 @@ export async function GET(request: NextRequest) {
                 }
 
                 if (company) {
-                    const { data: rollups } = await supabase
-                        .from('metric_rollups')
-                        .select('id, company_id, metric_date, revenue, payment_count, customer_count, churn_count, status, created_at, updated_at')
-                        .eq('company_id', company.id)
-                        .order('metric_date', { ascending: false })
-                        .limit(60);
+                    const [{ data: rollups }, { data: subPayments }] = await Promise.all([
+                        supabase
+                            .from('metric_rollups')
+                            .select('id, company_id, metric_date, revenue, payment_count, customer_count, churn_count, status, created_at, updated_at')
+                            .eq('company_id', company.id)
+                            .order('metric_date', { ascending: false })
+                            .limit(120),
+                        supabase
+                            .from('payments')
+                            .select('payment_id, payment_timestamp, status, raw_payload')
+                            .eq('company_id', company.id)
+                            .order('payment_timestamp', { ascending: false })
+                            .limit(100),
+                    ]);
 
                     const history = (rollups ?? []) as MetricRollup[];
-                    const latest = history[0] ?? null;
-                    const previous = history[1] ?? null;
+                    const aggregated = aggregateCompanyRollups(history as MetricRollupRow[]);
+                    const subscriptions = reconstructSubscriptionTimelines(
+                        ((subPayments ?? []) as Array<{
+                            payment_id: string;
+                            payment_timestamp: string;
+                            status?: string | null;
+                            raw_payload?: Record<string, unknown> | null;
+                        }>)
+                    );
 
-                    if (latest) {
+                    if (aggregated) {
                         return NextResponse.json(
                             {
                                 success: true,
@@ -109,36 +129,25 @@ export async function GET(request: NextRequest) {
                                     initial: company.initial,
                                 },
                                 summary: {
-                                    metricDate: latest.metric_date,
-                                    revenue: Number(latest.revenue),
-                                    paymentCount: latest.payment_count,
-                                    customerCount: latest.customer_count,
-                                    churnCount: latest.churn_count,
-                                    status: latest.status,
-                                    revenueGrowth: calculateGrowth(
-                                        Number(latest.revenue),
-                                        previous ? Number(previous.revenue) : 0
-                                    ),
-                                    paymentGrowth: calculateGrowth(
-                                        latest.payment_count,
-                                        previous ? previous.payment_count : 0
-                                    ),
-                                    customerGrowth: calculateGrowth(
-                                        latest.customer_count,
-                                        previous ? previous.customer_count : 0
-                                    ),
-                                    churnGrowth: calculateGrowth(
-                                        latest.churn_count,
-                                        previous ? previous.churn_count : 0
-                                    ),
-                                    conversionRate: Number(latest.customer_count) > 0
-                                        ? `${Math.min(9.8, Math.max(1.2, ((Number(latest.payment_count) / Number(latest.customer_count)) * 4.8))).toFixed(1)}%`
-                                        : '4.8%',
-                                    conversionGrowth: calculateGrowth(
-                                        latest.payment_count,
-                                        previous ? previous.payment_count : 0
-                                    ),
+                                    metricDate: aggregated.metricDate,
+                                    monthKey: aggregated.monthKey,
+                                    revenue: aggregated.revenue,
+                                    paymentCount: aggregated.paymentCount,
+                                    customerCount: aggregated.customerCount,
+                                    churnCount: aggregated.churnCount,
+                                    churnRate: aggregated.churnRate,
+                                    status: aggregated.status,
+                                    hasDelayedRollups: aggregated.hasDelayedRollups,
+                                    delayedDates: aggregated.delayedDates,
+                                    revenueGrowth: aggregated.revenueGrowth,
+                                    paymentGrowth: aggregated.paymentGrowth,
+                                    customerGrowth: aggregated.customerGrowth,
+                                    churnGrowth: aggregated.churnGrowth,
+                                    conversionRate: aggregated.conversionRate,
+                                    conversionGrowth: aggregated.conversionGrowth,
                                 },
+                                monthlyHistory: aggregated.monthlyHistory,
+                                subscriptions,
                                 history: history.map((rollup) => ({
                                     metricDate: rollup.metric_date,
                                     revenue: Number(rollup.revenue),
@@ -162,11 +171,15 @@ export async function GET(request: NextRequest) {
                             },
                             summary: {
                                 metricDate: new Date().toISOString().slice(0, 10),
+                                monthKey: new Date().toISOString().slice(0, 7),
                                 revenue: 0,
                                 paymentCount: 0,
                                 customerCount: 0,
                                 churnCount: 0,
+                                churnRate: '—',
                                 status: 'Idle',
+                                hasDelayedRollups: false,
+                                delayedDates: [],
                                 revenueGrowth: 0,
                                 paymentGrowth: 0,
                                 customerGrowth: 0,
@@ -174,6 +187,8 @@ export async function GET(request: NextRequest) {
                                 conversionRate: '0.0%',
                                 conversionGrowth: 0,
                             },
+                            monthlyHistory: [],
+                            subscriptions,
                             history: [],
                         },
                         { status: 200 }

@@ -40,6 +40,21 @@ test("resolveCompanyLogo matches official local assets for PayPal, Stripe, Linea
   const cloudnest = resolveCompanyLogo({ name: "CloudNest Inc." });
   assert.equal(cloudnest.kind, "brand-mark");
   assert.equal(cloudnest.markKey, "cloudnest");
+
+  for (const [companyName, expectedMark] of [
+    ["PayLoop Platform", "payloop"],
+    ["NimbusPay Gateway", "nimbuspay"],
+    ["QuickBill SaaS", "quickbill"],
+    ["CyberShield", "cybershield"],
+    ["FlowOps", "flowops"],
+    ["DataSync", "datasync"],
+    ["PulseAI", "pulseai"],
+    ["Metrica Platform", "metrica"],
+  ] as const) {
+    const res = resolveCompanyLogo({ name: companyName });
+    assert.equal(res.kind, "brand-mark", `${companyName} should resolve to a brand-mark`);
+    assert.equal(res.markKey, expectedMark);
+  }
 });
 
 test("resolveCompanyLogo falls back to clean startup monogram when unknown and no domain", () => {

@@ -1,11 +1,39 @@
 "use client";
 
 import React, { useState } from "react";
-import { CloudNestLogo, AcquiredFlowLogo } from "@/components/brand/BrandMarks";
+import {
+  MetricaLogo,
+  CloudNestLogo,
+  AcquiredFlowLogo,
+  PayLoopLogo,
+  NimbusPayLogo,
+  QuickBillLogo,
+  CyberShieldLogo,
+  FlowOpsLogo,
+  DataSyncLogo,
+  PulseAILogo,
+} from "@/components/brand/BrandMarks";
 import {
   normalizeLogoTone,
   resolveCompanyLogo,
+  type BrandMarkKey,
 } from "@/lib/brand/company-logos";
+
+const BRAND_MARK_COMPONENTS: Record<
+  BrandMarkKey,
+  React.ComponentType<{ className?: string }>
+> = {
+  metrica: MetricaLogo,
+  cloudnest: CloudNestLogo,
+  acquiredflow: AcquiredFlowLogo,
+  payloop: PayLoopLogo,
+  nimbuspay: NimbusPayLogo,
+  quickbill: QuickBillLogo,
+  cybershield: CyberShieldLogo,
+  flowops: FlowOpsLogo,
+  datasync: DataSyncLogo,
+  pulseai: PulseAILogo,
+};
 
 interface CompanyAvatarProps {
   name: string;
@@ -14,14 +42,16 @@ interface CompanyAvatarProps {
   logoUrl?: string | null;
   logoTone?: string | null;
   preferMonogram?: boolean;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
-const SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
+const SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg" | "xl", string> = {
+  xs: "h-5 w-5 rounded text-[9px]",
   sm: "h-7 w-7 rounded-md text-[11px]",
   md: "h-8 w-8 rounded-lg text-xs",
-  lg: "h-11 w-11 rounded-lg text-sm",
+  lg: "h-10 w-10 rounded-xl text-sm",
+  xl: "h-11 w-11 rounded-xl text-sm",
 };
 
 export function CompanyAvatar({
@@ -48,22 +78,13 @@ export function CompanyAvatar({
   const tone = normalizeLogoTone(logoTone);
   const srcFailed = Boolean(resolved.src && failedSrc === resolved.src);
 
-  if (resolved.kind === "brand-mark" && resolved.markKey === "cloudnest") {
+  if (resolved.kind === "brand-mark" && resolved.markKey) {
+    const MarkComponent = BRAND_MARK_COMPONENTS[resolved.markKey];
     return (
       <div
         className={`flex shrink-0 items-center justify-center overflow-hidden border border-[#E4E4E7] bg-white ${sizeClass} ${className}`}
       >
-        <CloudNestLogo className="h-full w-full" />
-      </div>
-    );
-  }
-
-  if (resolved.kind === "brand-mark" && resolved.markKey === "acquiredflow") {
-    return (
-      <div
-        className={`flex shrink-0 items-center justify-center overflow-hidden border border-[#E4E4E7] bg-white ${sizeClass} ${className}`}
-      >
-        <AcquiredFlowLogo className="h-full w-full" />
+        <MarkComponent className="h-full w-full" />
       </div>
     );
   }

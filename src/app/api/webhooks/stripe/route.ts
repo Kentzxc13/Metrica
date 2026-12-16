@@ -5,6 +5,7 @@ import {
     parseStripeEvent,
     normalizeStripeToPayment,
 } from '@/lib/stripe-webhook-helpers';
+import { syncMetricRollupForDate } from '@/lib/metrics-rollup';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -57,17 +58,25 @@ export async function POST(request: NextRequest) {
 
         const event = parseResult.event;
 
-        // 2. Filter supported events (Ignore unhandled events cleanly with 200 OK)
+        // 2. Filter supported events (payments, invoices, charges, and subscription lifecycles)
         const supportedTypes = [
             'payment_intent.succeeded',
             'payment_intent.payment_failed',
             'payment_intent.created',
+            'payment.succeeded',
             'charge.succeeded',
             'charge.failed',
             'charge.refunded',
             'invoice.paid',
             'invoice.payment_failed',
             'checkout.session.completed',
+            'customer.subscription.created',
+            'customer.subscription.updated',
+            'customer.subscription.deleted',
+            'subscription.created',
+            'subscription.updated',
+            'subscription.cancelled',
+            'subscription.canceled',
         ];
 
         if (!supportedTypes.includes(event.type)) {
@@ -133,14 +142,16 @@ export async function POST(request: NextRequest) {
             payment_timestamp: normalized.payment_timestamp,
         });
 
-        // 6. Insert idempotently (ignoreDuplicates prevents cross-tenant overwrite via upsert)
+        // 6. Insert idempotently (payments_status_check permits PROCESSED | FAILED;
+        //    exact lifecycle/refund type is preserved in raw_payload.event_type)
+        const persistedStatus = normalized.status === 'FAILED' ? 'FAILED' : 'PROCESSED';
         const insertPayload: Record<string, unknown> = {
             payment_id: normalized.payment_id,
             company_id: targetCompanyId,
             amount: normalized.amount,
             currency: normalized.currency,
             payment_timestamp: normalized.payment_timestamp,
-            status: normalized.status,
+            status: persistedStatus,
             customer: normalized.customer,
             product: normalized.product,
             raw_payload: normalized.raw_payload,
@@ -167,9 +178,14 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        // 7. Recalculate real-time metric_rollups for the event's actual date (works for all tenants)
+        await syncMetricRollupForDate(supabase, targetCompanyId, normalized.payment_timestamp);
+
         return NextResponse.json({
             success: true,
             message: 'Stripe webhook processed successfully',
+            event_type: event.type,
+            payment_id: normalized.payment_id,
             verified: true,
         });
     } catch (err: unknown) {

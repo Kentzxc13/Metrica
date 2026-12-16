@@ -275,6 +275,9 @@ export async function GET() {
                 id: c.id,
                 name: c.name,
                 initial: c.initial || c.name.slice(0, 2).toUpperCase(),
+                websiteDomain: c.website_domain ?? null,
+                logoUrl: c.logo_url ?? null,
+                logoTone: c.logo_tone ?? null,
                 sector: c.type || 'Enterprise SaaS',
                 stage: (aiTier === 'Outperforming' ? 'Series A' : 'Seed') as 'Series A' | 'Seed',
                 verification: {

@@ -4,6 +4,9 @@ export interface CapTableHolding {
     companyName: string;
     ticker: string;
     initials: string;
+    websiteDomain?: string | null;
+    logoUrl?: string | null;
+    logoTone?: string | null;
     sector: string;
     stage: 'Series A' | 'Seed';
     shareClass: string;

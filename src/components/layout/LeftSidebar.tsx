@@ -5,8 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useDashboard } from "@/context/DashboardContext";
 import { CompanyAvatar } from "@/components/brand/CompanyAvatar";
-import { UserAvatar } from "@/components/brand/UserAvatar";
-import { signoutAction } from "@/lib/auth/actions";
 
 export function LeftSidebar() {
   const pathname = usePathname();
@@ -16,15 +14,16 @@ export function LeftSidebar() {
     setSelectedCompanyId,
     currentCompany,
     companies,
+    isCompaniesLoading,
     openAddCompanyModal,
-    clearClientCaches,
+    showActionToast,
   } = useDashboard();
 
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState<boolean>(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState<boolean>(false);
+  const [isFundMenuOpen, setIsFundMenuOpen] = useState<boolean>(false);
 
   const switcherRef = useRef<HTMLDivElement>(null);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const fundMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -35,14 +34,24 @@ export function LeftSidebar() {
         setIsWorkspaceOpen(false);
       }
       if (
-        profileRef.current &&
-        !profileRef.current.contains(e.target as Node)
+        fundMenuRef.current &&
+        !fundMenuRef.current.contains(e.target as Node)
       ) {
-        setIsProfileMenuOpen(false);
+        setIsFundMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsWorkspaceOpen(false);
+        setIsFundMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const isNavActive = (path: string) => {
@@ -88,7 +97,10 @@ export function LeftSidebar() {
         <div ref={switcherRef} className="relative">
           <button
             type="button"
-            onClick={() => setIsWorkspaceOpen((prev) => !prev)}
+            onClick={() => {
+              setIsWorkspaceOpen((prev) => !prev);
+              setIsFundMenuOpen(false);
+            }}
             className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/80 p-2 text-left transition-colors hover:bg-gray-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
             data-purpose="workspace-switcher"
           >
@@ -112,7 +124,11 @@ export function LeftSidebar() {
                   {currentCompany ? currentCompany.type : auth.workspace.name}
                 </span>
                 <span className="truncate text-xs font-semibold text-gray-900 leading-tight">
-                  {currentCompany ? currentCompany.name : "No companies yet"}
+                  {currentCompany
+                    ? currentCompany.name
+                    : isCompaniesLoading
+                    ? "Loading portfolio..."
+                    : "No companies yet"}
                 </span>
               </div>
             </div>
@@ -402,81 +418,264 @@ export function LeftSidebar() {
         </div>
       </div>
 
-      {/* Bottom Dynamic User Profile Pill + Account Menu (POST Sign Out) */}
+      {/* Bottom Fund / Workspace Hub (Separated from Top-Right Personal Account Menu) */}
       <div
-        ref={profileRef}
+        ref={fundMenuRef}
         className="relative flex-shrink-0 border-t border-gray-100 pt-3"
-        data-purpose="user-profile"
+        data-purpose="fund-workspace-hub"
       >
         <button
           type="button"
-          onClick={() => setIsProfileMenuOpen((prev) => !prev)}
-          className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50/70 p-2 text-left transition-colors hover:bg-gray-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+          aria-haspopup="menu"
+          aria-expanded={isFundMenuOpen}
+          onClick={() => {
+            setIsFundMenuOpen((prev) => !prev);
+            setIsWorkspaceOpen(false);
+          }}
+          className={`flex w-full cursor-pointer items-center justify-between rounded-xl border p-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] ${
+            isFundMenuOpen
+              ? "border-gray-300 bg-gray-100/90 shadow-inner"
+              : "border-gray-100 bg-gray-50/70 hover:border-gray-200 hover:bg-gray-100/70"
+          }`}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <UserAvatar
-              seed={auth.profile.avatarSeed}
-              fullName={auth.profile.fullName}
-              avatarUrl={auth.profile.avatarUrl}
-              size="md"
-            />
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#09090B] font-mono text-xs font-semibold text-white shadow-2xs">
+              {workspaceInitials}
+              <span
+                className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                title="Workspace telemetry live"
+              />
+            </div>
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-xs font-semibold leading-tight text-gray-900">
-                {auth.profile.fullName}
+                {auth.workspace.name}
               </span>
-              <span className="truncate text-[11px] leading-tight text-gray-400">
-                {auth.profile.roleTitle}
+              <span className="mt-0.5 truncate text-[11px] leading-tight text-gray-400">
+                {companies.length}{" "}
+                {companies.length === 1 ? "venture" : "ventures"} ·{" "}
+                <span className="capitalize">{auth.role}</span>
               </span>
             </div>
           </div>
           <svg
-            className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-150 ${
-              isProfileMenuOpen ? "rotate-180" : ""
-            }`}
+            className="h-4 w-4 shrink-0 text-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
             <path
-              d="M19 9l-7 7-7-7"
+              d="M8 9l4-4 4 4m0 6l-4 4-4-4"
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth="2"
+              strokeWidth="1.8"
             />
           </svg>
         </button>
 
-        {isProfileMenuOpen && (
-          <div className="absolute right-0 bottom-full left-0 z-50 mb-2 rounded-xl border border-[#E4E4E7] bg-white p-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.06)]">
-            <div className="mb-1 border-b border-[#F4F4F5] px-2.5 py-1.5">
-              <p className="truncate text-xs font-medium text-[#09090B]">
-                {auth.user.email}
-              </p>
-              <p className="font-mono text-[11px] text-[#71717A] capitalize">
-                {auth.role} — {auth.workspace.name}
-              </p>
+        {isFundMenuOpen && (
+          <div
+            role="menu"
+            aria-label="Fund workspace hub"
+            className="absolute right-0 bottom-full left-0 z-50 mb-2 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-floating animate-in fade-in zoom-in-95 duration-150"
+          >
+            {/* Active Fund Summary Header */}
+            <div className="border-b border-[#F4F4F5] bg-[#FAFAFA]/80 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                  Fund Workspace
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Live
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center gap-2.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#09090B] font-mono text-[11px] font-semibold text-white">
+                  {workspaceInitials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-[#09090B] leading-tight">
+                    {auth.workspace.name}
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-[10.5px] text-[#71717A] leading-tight">
+                    {auth.workspace.slug}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                <div className="rounded-lg border border-[#E4E4E7]/80 bg-white px-2 py-1.5">
+                  <p className="font-mono text-[9.5px] uppercase tracking-wider text-gray-400">
+                    Portfolio
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#09090B] tabular-nums">
+                    {companies.length}{" "}
+                    {companies.length === 1 ? "venture" : "ventures"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#E4E4E7]/80 bg-white px-2 py-1.5">
+                  <p className="font-mono text-[9.5px] uppercase tracking-wider text-gray-400">
+                    Access
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] font-semibold capitalize text-[#09090B]">
+                    {auth.role}
+                  </p>
+                </div>
+              </div>
             </div>
-            <Link
-              href="/settings"
-              onClick={() => setIsProfileMenuOpen(false)}
-              className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
-            >
-              System settings
-            </Link>
-            <form
-              action={signoutAction}
-              onSubmit={() => {
-                clearClientCaches();
-              }}
-            >
+
+            {/* Fund Operations */}
+            <div className="p-1.5">
               <button
-                type="submit"
-                className="w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#E11D48] transition-colors hover:bg-[#FFF1F2]"
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setIsFundMenuOpen(false);
+                  openAddCompanyModal();
+                }}
+                className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
               >
-                Sign out
+                <svg
+                  className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M12 4v16m8-8H4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+                <span className="truncate">Add Portfolio Company</span>
               </button>
-            </form>
+
+              <Link
+                href="/settings?tab=thresholds"
+                role="menuitem"
+                onClick={() => setIsFundMenuOpen(false)}
+                className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              >
+                <svg
+                  className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.75"
+                  />
+                </svg>
+                <span className="truncate">Governance Thresholds</span>
+              </Link>
+
+              <Link
+                href="/integrations"
+                role="menuitem"
+                onClick={() => setIsFundMenuOpen(false)}
+                className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              >
+                <svg
+                  className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.75"
+                  />
+                </svg>
+                <span className="truncate">Data Pipelines &amp; APIs</span>
+              </Link>
+
+              <Link
+                href="/governance"
+                role="menuitem"
+                onClick={() => setIsFundMenuOpen(false)}
+                className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              >
+                <svg
+                  className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.75"
+                  />
+                </svg>
+                <span className="truncate">Board Governance</span>
+              </Link>
+            </div>
+
+            {/* Footer Utilities */}
+            <div className="border-t border-[#F4F4F5] bg-[#FAFAFA]/50 p-1.5">
+              <Link
+                href="/settings?tab=profile"
+                role="menuitem"
+                onClick={() => setIsFundMenuOpen(false)}
+                className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              >
+                <svg
+                  className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.75"
+                  />
+                </svg>
+                <span className="truncate">Fund Profile &amp; Currency</span>
+              </Link>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  if (typeof navigator !== "undefined" && navigator.clipboard) {
+                    navigator.clipboard.writeText(auth.workspace.slug);
+                  }
+                  showActionToast(
+                    `Workspace slug "${auth.workspace.slug}" copied.`
+                  );
+                  setIsFundMenuOpen(false);
+                }}
+                className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <svg
+                    className="h-4 w-4 shrink-0 text-gray-400 transition-colors group-hover:text-[#09090B]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.75"
+                    />
+                  </svg>
+                  <span className="truncate">Copy Workspace Slug</span>
+                </span>
+              </button>
+            </div>
           </div>
         )}
       </div>

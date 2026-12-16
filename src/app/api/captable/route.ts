@@ -58,7 +58,10 @@ export async function GET(request: Request) {
                     id,
                     name,
                     type,
-                    initial
+                    initial,
+                    website_domain,
+                    logo_url,
+                    logo_tone
                 )
                 `
             )
@@ -107,6 +110,9 @@ export async function GET(request: Request) {
                 companyName,
                 ticker: '$' + (company?.initial ?? 'N/A'),
                 initials: company?.initial ?? 'N/A',
+                websiteDomain: company?.website_domain ?? null,
+                logoUrl: company?.logo_url ?? null,
+                logoTone: company?.logo_tone ?? null,
                 sector: company?.type ?? 'N/A',
                 stage: holding.stage,
                 shareClass: holding.share_class,

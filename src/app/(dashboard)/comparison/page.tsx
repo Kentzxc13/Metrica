@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
 import { Company } from '@/types/company';
 import { AiScreeningModal } from '@/components/modals/AiScreeningModal';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { LiveStatusDot } from '@/components/LiveStatusDot';
 import { KpiCardSkeleton, SkeletonBone, ComparisonMatrixTableSkeleton } from '@/components/SkeletonShimmer';
 
@@ -402,9 +403,15 @@ export default function CompanyComparisonPage() {
                                         {/* Company */}
                                         <td className="py-3.5 px-3">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-xs">
-                                                    {c.initial}
-                                                </div>
+                                                <CompanyAvatar
+                                                    name={c.name}
+                                                    initial={c.initial}
+                                                    websiteDomain={c.websiteDomain}
+                                                    logoUrl={c.logoUrl}
+                                                    logoTone={c.logoTone}
+                                                    size="md"
+                                                    className="rounded-xl!"
+                                                />
                                                 <div>
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-bold text-gray-900 group-hover:text-black transition-colors">

@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { AuditLedgerEvent } from '@/types/ledger';
-import { formatTimeClean } from '@/utils/time';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
+import { formatDateTimeClean } from '@/utils/time';
 
 interface AuditEventModalProps {
     event: AuditLedgerEvent | null;
@@ -50,7 +51,10 @@ export function AuditEventModal({ event, onClose, onShowToast }: AuditEventModal
                     </div>
                     <div>
                         <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider block">Workspace</span>
-                        <span className="font-bold text-gray-900 text-xs block mt-0.5">{event.company}</span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                            <CompanyAvatar name={event.company} size="xs" />
+                            <span className="font-bold text-gray-900 text-xs truncate">{event.company}</span>
+                        </div>
                     </div>
                     <div>
                         <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider block">MRR Movement</span>
@@ -62,7 +66,7 @@ export function AuditEventModal({ event, onClose, onShowToast }: AuditEventModal
                     </div>
                     <div>
                         <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider block">Timestamp</span>
-                        <span className="font-mono text-gray-900 text-xs block mt-0.5">{formatTimeClean(event.timestamp)}</span>
+                        <span className="font-mono text-gray-900 text-xs block mt-0.5">{formatDateTimeClean(event.timestamp)}</span>
                     </div>
                 </div>
 

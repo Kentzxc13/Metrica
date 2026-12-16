@@ -9,6 +9,9 @@ export interface StartupProspect {
     id: string;
     name: string;
     initial: string;
+    websiteDomain?: string | null;
+    logoUrl?: string | null;
+    logoTone?: string | null;
     sector: string;
     stage: 'Bootstrapped' | 'Seed' | 'Series A';
     verification: {

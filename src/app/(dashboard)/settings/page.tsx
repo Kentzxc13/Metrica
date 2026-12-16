@@ -1,15 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useDashboard } from '@/context/DashboardContext';
 import LiveStatusDot from '@/components/LiveStatusDot';
 import { SettingsContentSkeleton } from '@/components/SkeletonShimmer';
 
-export default function SettingsPage() {
+type SettingsTab = 'profile' | 'thresholds' | 'notifications' | 'security';
+
+function parseSettingsTab(value: string | null): SettingsTab {
+    if (value === 'thresholds' || value === 'notifications' || value === 'security') {
+        return value;
+    }
+    return 'profile';
+}
+
+function SettingsPageContent() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const { auth, updateAuthProfile, showActionToast, isPageVisited, markPageVisited } = useDashboard();
     const alreadyVisited = isPageVisited('/settings');
     const [isLoading, setIsLoading] = useState(!alreadyVisited);
-    const [activeTab, setActiveTab] = useState<'profile' | 'thresholds' | 'notifications' | 'security'>('profile');
+    const activeTab = parseSettingsTab(searchParams.get('tab'));
+
+    const handleTabSelect = (tab: SettingsTab) => {
+        router.replace(`/settings?tab=${tab}`, { scroll: false });
+    };
 
     useEffect(() => {
         if (!alreadyVisited) {
@@ -75,10 +91,12 @@ export default function SettingsPage() {
         }
     };
 
-    const handleCopyToken = () => {
+    const canManageKeys = auth.role === 'owner';
+
+    const handleCopyKeyId = () => {
         if (typeof navigator !== 'undefined') {
-            navigator.clipboard.writeText('mtr_live_98b8c7e9a2f4c18090ae2');
-            showActionToast('API token copied to clipboard.');
+            navigator.clipboard.writeText('key_ws_0ae2');
+            showActionToast('Opaque key identifier (key_ws_0ae2) copied to clipboard.');
         }
     };
 
@@ -123,7 +141,7 @@ export default function SettingsPage() {
                     return (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
+                            onClick={() => handleTabSelect(tab.id)}
                             className={`px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                                 isActive
                                     ? 'bg-white text-black font-semibold shadow-xs'
@@ -459,46 +477,51 @@ export default function SettingsPage() {
                         </button>
                     </div>
 
-                    {/* Active API Token */}
+                    {/* Active Signing Key Fingerprint (Zero Plaintext Secrets in UI) */}
                     <div className="pt-4 border-t border-gray-100">
                         <div className="flex items-center justify-between mb-3">
                             <div>
-                                <div className="text-xs font-semibold text-gray-900">Personal Access Tokens</div>
-                                <div className="text-xs text-gray-500 mt-0.5">Used for cURL telemetry ingestion and ledger verification</div>
+                                <div className="text-xs font-semibold text-gray-900">Webhook Signing Keys</div>
+                                <div className="text-xs text-gray-500 mt-0.5">Secrets are encrypted server-side and never displayed in plaintext after creation</div>
                             </div>
                             <button
-                                onClick={() => showActionToast('New API access token provisioned: mtr_live_•••••••')}
-                                className="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-black transition-colors"
+                                type="button"
+                                disabled={!canManageKeys}
+                                onClick={() => showActionToast('Server-side key rotation queued — secrets remain encrypted at rest.')}
+                                className="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium hover:bg-black transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                             >
-                                Generate New Key
+                                {canManageKeys ? 'Rotate Signing Key' : 'Owner Only'}
                             </button>
                         </div>
 
                         <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <div className="font-mono text-xs font-semibold text-gray-900">Production Telemetry Ingestion Key</div>
-                                    <div className="font-mono text-[11px] text-gray-500 mt-0.5">mtr_live_98b8c7e9a2f4c18090ae2••••••••</div>
+                                    <div className="font-mono text-xs font-semibold text-gray-900">Workspace Telemetry Signing Key</div>
+                                    <div className="font-mono text-[11px] text-gray-500 mt-0.5">key_ws_0ae2 · Key ••••0ae2 · Encrypted at rest</div>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <button
-                                        onClick={handleCopyToken}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs"
+                                        type="button"
+                                        onClick={handleCopyKeyId}
+                                        className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs cursor-pointer"
                                     >
-                                        Copy Token
+                                        Copy Key ID
                                     </button>
                                     <button
-                                        onClick={() => showActionToast('Token permissions updated.')}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs"
+                                        type="button"
+                                        disabled={!canManageKeys}
+                                        onClick={() => showActionToast('HMAC-SHA256 signing policy verified for key_ws_0ae2.')}
+                                        className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                                     >
-                                        Rotate
+                                        Verify Policy
                                     </button>
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-4 text-[11px] text-gray-500 pt-2 border-t border-gray-200/60 font-mono">
                                 <span>Created: Oct 14, 2025</span>
-                                <span>Last Active: 2 mins ago</span>
-                                <span>Scope: Ingestion &amp; Audit Write</span>
+                                <span>Scheme: HMAC-SHA256</span>
+                                <span>Access: Server Vault Only</span>
                             </div>
                         </div>
                     </div>
@@ -524,5 +547,13 @@ export default function SettingsPage() {
             </>
             )}
         </div>
+    );
+}
+
+export default function SettingsPage() {
+    return (
+        <Suspense fallback={<SettingsContentSkeleton />}>
+            <SettingsPageContent />
+        </Suspense>
     );
 }

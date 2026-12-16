@@ -5,6 +5,7 @@ import { useDashboard } from '@/context/DashboardContext';
 import { StartupProspect } from '@/types/screening';
 import { StartupMemoModal } from '@/components/modals/StartupMemoModal';
 import { AddProspectModal } from '@/components/modals/AddProspectModal';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { SkeletonBone } from '@/components/SkeletonShimmer';
 import { LiveStatusDot } from '@/components/LiveStatusDot';
 
@@ -14,11 +15,17 @@ export default function AiScreeningPage() {
         setGlobalSearchQuery,
         showActionToast,
         bookmarkedStartupIds,
-        toggleBookmarkStartup
+        toggleBookmarkStartup,
+        screeningProspectsCache,
+        setScreeningProspectsCache,
     } = useDashboard();
 
-    const [startups, setStartups] = useState<StartupProspect[]>([]);
-    const [isLoadingStartups, setIsLoadingStartups] = useState<boolean>(true);
+    const [startups, setStartups] = useState<StartupProspect[]>(
+        () => screeningProspectsCache ?? []
+    );
+    const [isLoadingStartups, setIsLoadingStartups] = useState<boolean>(
+        () => screeningProspectsCache === null
+    );
     const [isAddProspectModalOpen, setIsAddProspectModalOpen] = useState<boolean>(false);
     const [screeningSectorFilter, setScreeningSectorFilter] = useState<string>('All Sectors');
     const [isSectorDropdownOpen, setIsSectorDropdownOpen] = useState<boolean>(false);
@@ -26,14 +33,29 @@ export default function AiScreeningPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const shouldShowSkeleton = screeningProspectsCache === null;
+
         const loadLiveProspects = async () => {
+            const startedAt = Date.now();
             try {
-                setIsLoadingStartups(true);
+                if (shouldShowSkeleton) setIsLoadingStartups(true);
                 const res = await fetch('/api/evaluate', { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
-                    if (isMounted && Array.isArray(data.prospects) && data.prospects.length > 0) {
-                        setStartups(data.prospects);
+                    const prospects: StartupProspect[] = Array.isArray(data.prospects)
+                        ? data.prospects
+                        : [];
+
+                    if (shouldShowSkeleton) {
+                        const elapsed = Date.now() - startedAt;
+                        if (elapsed < 300) {
+                            await new Promise((r) => setTimeout(r, 300 - elapsed));
+                        }
+                    }
+
+                    if (isMounted) {
+                        setStartups(prospects);
+                        setScreeningProspectsCache(prospects);
                     }
                 }
             } catch (err) {
@@ -44,6 +66,7 @@ export default function AiScreeningPage() {
         };
         loadLiveProspects();
         return () => { isMounted = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Dynamic sectors derived straight from startup dataset
@@ -179,9 +202,14 @@ export default function AiScreeningPage() {
                                 {/* Header: Monogram, Name, Sector & Verification Badge */}
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center font-bold text-sm shadow-sm flex-shrink-0">
-                                            {startup.initial}
-                                        </div>
+                                        <CompanyAvatar
+                                            name={startup.name}
+                                            initial={startup.initial}
+                                            websiteDomain={startup.websiteDomain}
+                                            logoUrl={startup.logoUrl}
+                                            logoTone={startup.logoTone}
+                                            size="lg"
+                                        />
                                         <div>
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <h3 className="text-sm font-bold text-gray-900 tracking-tight">{startup.name}</h3>
@@ -336,7 +364,9 @@ export default function AiScreeningPage() {
                 isOpen={isAddProspectModalOpen}
                 onClose={() => setIsAddProspectModalOpen(false)}
                 onProspectAdded={(newProspect) => {
-                    setStartups((prev) => [newProspect, ...prev]);
+                    const updated = [newProspect, ...startups];
+                    setStartups(updated);
+                    setScreeningProspectsCache(updated);
                 }}
                 onShowToast={showActionToast}
             />

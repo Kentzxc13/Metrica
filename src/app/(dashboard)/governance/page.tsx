@@ -5,6 +5,7 @@ import { useDashboard } from '@/context/DashboardContext';
 import { INITIAL_BOARD_MEETINGS } from './governanceData';
 import { BoardMeeting, BoardCommitment } from '@/types/governance';
 import { AddCommitmentModal } from '@/components/modals/AddCommitmentModal';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import {
     SkeletonBone,
     MilestoneTimelineSkeleton,
@@ -15,23 +16,36 @@ import { LiveStatusDot } from '@/components/LiveStatusDot';
 const ARIS_SEEDED_WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
 
 export default function BoardGovernancePage() {
-    const { auth, globalSearchQuery, showActionToast, isPageVisited, markPageVisited } = useDashboard();
+    const {
+        auth,
+        globalSearchQuery,
+        showActionToast,
+        markPageVisited,
+        governanceMeetingsCache,
+        setGovernanceMeetingsCache,
+    } = useDashboard();
     const isSeededWorkspace = auth.workspace.id === ARIS_SEEDED_WORKSPACE_ID;
-    const alreadyVisited = isPageVisited('/governance');
-    const [boardMeetings, setBoardMeetings] =
-        useState<BoardMeeting[]>(isSeededWorkspace ? INITIAL_BOARD_MEETINGS : []);
+    const [boardMeetings, setBoardMeetings] = useState<BoardMeeting[]>(
+        () => governanceMeetingsCache ?? (isSeededWorkspace ? INITIAL_BOARD_MEETINGS : [])
+    );
 
-    const [isLoadingCommitments, setIsLoadingCommitments] = useState(!alreadyVisited);
+    const [isLoadingCommitments, setIsLoadingCommitments] = useState<boolean>(
+        () => governanceMeetingsCache === null
+    );
     const [selectedMeetingId, setSelectedMeetingId] = useState<string>('bm-2');
     const [isAddCommitmentOpen, setIsAddCommitmentOpen] = useState(false);
     const [isGeneratingProbes, setIsGeneratingProbes] = useState(false);
 
     useEffect(() => {
-        const loadGovernanceCommitments = async () => {
-            try {
-                if (!alreadyVisited) setIsLoadingCommitments(true);
+        let isMounted = true;
+        const shouldShowSkeleton = governanceMeetingsCache === null;
 
-                const response = await fetch('/api/governance');
+        const loadGovernanceCommitments = async () => {
+            const startedAt = Date.now();
+            try {
+                if (shouldShowSkeleton) setIsLoadingCommitments(true);
+
+                const response = await fetch('/api/governance', { cache: 'no-store' });
 
                 if (!response.ok) {
                     throw new Error('Failed to load governance commitments');
@@ -40,10 +54,21 @@ export default function BoardGovernancePage() {
                 const data = await response.json();
                 const commitments = data.commitments || [];
 
-                setBoardMeetings((currentMeetings) =>
-                    currentMeetings.map((meeting) => {
+                if (shouldShowSkeleton) {
+                    const elapsed = Date.now() - startedAt;
+                    if (elapsed < 300) {
+                        await new Promise((r) => setTimeout(r, 300 - elapsed));
+                    }
+                }
+
+                if (isMounted) {
+                    const baseMeetings =
+                        governanceMeetingsCache ??
+                        (isSeededWorkspace ? INITIAL_BOARD_MEETINGS : []);
+
+                    const merged = baseMeetings.map((meeting) => {
                         const liveCommitments = commitments.filter(
-                            (commitment: any) =>
+                            (commitment: { meetingId?: string }) =>
                                 commitment.meetingId === meeting.id
                         );
 
@@ -53,7 +78,7 @@ export default function BoardGovernancePage() {
                         const updatedCommitments =
                             existingCommitments.map((staticCommitment) => {
                                 const liveCommitment = liveCommitments.find(
-                                    (commitment: any) =>
+                                    (commitment: { title?: string }) =>
                                         commitment.title ===
                                         staticCommitment.title
                                 );
@@ -82,10 +107,10 @@ export default function BoardGovernancePage() {
 
                         const newLiveCommitments = liveCommitments
                             .filter(
-                                (commitment: any) =>
+                                (commitment: { title: string }) =>
                                     !existingTitles.has(commitment.title)
                             )
-                            .map((commitment: any) => ({
+                            .map((commitment: BoardCommitment) => ({
                                 id: commitment.id,
                                 title: commitment.title,
                                 status: commitment.status,
@@ -103,21 +128,30 @@ export default function BoardGovernancePage() {
                                 ...newLiveCommitments,
                             ],
                         };
-                    })
-                );
+                    });
+
+                    setBoardMeetings(merged);
+                    setGovernanceMeetingsCache(merged);
+                }
             } catch (error) {
                 console.error(
                     'Failed to load governance commitments:',
                     error
                 );
             } finally {
-                setIsLoadingCommitments(false);
-                markPageVisited('/governance');
+                if (isMounted) {
+                    setIsLoadingCommitments(false);
+                    markPageVisited('/governance');
+                }
             }
         };
 
         loadGovernanceCommitments();
-    }, [alreadyVisited, markPageVisited]);
+        return () => {
+            isMounted = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const filteredBoardMeetings = boardMeetings.filter(m =>
         m.companyName.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
@@ -269,9 +303,12 @@ export default function BoardGovernancePage() {
                                         <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${isSelected ? 'bg-zinc-900 text-white' : 'bg-gray-100 text-gray-500'}`}>
                                             Session 0{index + 1}
                                         </span>
-                                        <div className="w-8 h-8 rounded-xl bg-black text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
-                                            {bm.initials}
-                                        </div>
+                                        <CompanyAvatar
+                                            name={bm.companyName}
+                                            initial={bm.initials}
+                                            size="md"
+                                            className="rounded-xl!"
+                                        />
                                     </div>
                                     <div className="mt-2.5">
                                         <h3 className="text-sm font-bold text-gray-900 tracking-tight">
@@ -302,9 +339,11 @@ export default function BoardGovernancePage() {
                         {/* Dossier Header */}
                         <div className="flex items-center justify-between pb-3.5 border-b border-gray-100">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-black text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
-                                    {selectedMeeting.initials}
-                                </div>
+                                <CompanyAvatar
+                                    name={selectedMeeting.companyName}
+                                    initial={selectedMeeting.initials}
+                                    size="lg"
+                                />
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <h2 className="text-base font-bold text-gray-900 tracking-tight">{selectedMeeting.companyName}</h2>

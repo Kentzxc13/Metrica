@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { requireWorkspaceContext } from "@/lib/auth/context";
 import { normalizeStripeToPayment } from "@/lib/stripe-webhook-helpers";
+import { syncMetricRollupForDate } from "@/lib/metrics-rollup";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
       )
       .digest("hex");
 
+    const persistedStatus = normalized.status === "FAILED" ? "FAILED" : "PROCESSED";
     const { data, error } = await supabase
       .from("payments")
       .insert({
@@ -88,7 +90,7 @@ export async function POST(request: NextRequest) {
         amount: normalized.amount,
         currency: normalized.currency,
         payment_timestamp: normalized.payment_timestamp,
-        status: normalized.status,
+        status: persistedStatus,
         customer: normalized.customer,
         product: normalized.product,
         raw_payload: normalized.raw_payload,
@@ -110,6 +112,8 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
+
+    await syncMetricRollupForDate(supabase, targetCompany.id, normalized.payment_timestamp);
 
     return NextResponse.json({
       success: true,

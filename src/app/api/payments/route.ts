@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { requireWorkspaceContext } from '@/lib/auth/context';
+import { syncMetricRollupForDate } from '@/lib/metrics-rollup';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -314,7 +315,7 @@ export async function POST(request: NextRequest) {
                     status: statusNormalized === 'Duplicated' ? 'DUPLICATED' : (body.status ?? 'PROCESSED'),
                     customer: body.customer ?? null,
                     product: body.product ?? null,
-                    raw_payload: body.raw_payload ?? null,
+                    raw_payload: body.raw_payload ?? { event_type: 'payment.succeeded', source: 'api' },
                     verification_hash: verificationHash,
                 };
 
@@ -352,72 +353,10 @@ export async function POST(request: NextRequest) {
                 } else if (data) {
                     inMemoryProcessedIds.add(scopedIdempotencyKey);
 
-                    // 4. Update metric rollup & Handle TC-03 / BUG-001 Delayed status
-                    if (paymentStatus === 'PROCESSED') {
+                    // 4. Update metric rollup & Handle TC-03 / Delayed status via shared rollup engine
+                    if (paymentStatus === 'PROCESSED' || paymentStatus === 'REFUNDED') {
                         try {
-                            const paymentDate = new Date(body.payment_timestamp).toISOString().slice(0, 10);
-                            const todayDate = new Date().toISOString().slice(0, 10);
-                            const isBackdated = paymentDate < todayDate;
-                            const rollupStatus = isBackdated ? 'Delayed' : 'Live';
-
-                            const startOfDay = `${paymentDate}T00:00:00.000Z`;
-                            const startOfNextDay = new Date(
-                                new Date(startOfDay).getTime() + 24 * 60 * 60 * 1000
-                            ).toISOString();
-
-                            const { data: dayPayments } = await supabase
-                                .from('payments')
-                                .select('amount, customer')
-                                .eq('company_id', companyUuid)
-                                .eq('status', 'PROCESSED')
-                                .gte('payment_timestamp', startOfDay)
-                                .lt('payment_timestamp', startOfNextDay);
-
-                            const revenue = (dayPayments ?? []).reduce(
-                                (total: number, payment: { amount: number }) => total + Number(payment.amount),
-                                0
-                            );
-                            const paymentCount = dayPayments?.length ?? 0;
-                            const uniqueCustomers = new Set(
-                                (dayPayments ?? [])
-                                    .map((payment: { customer: string | null }) => payment.customer)
-                                    .filter((c): c is string => Boolean(c))
-                            );
-                            const customerCount = uniqueCustomers.size;
-
-                            const { data: existingRollup } = await supabase
-                                .from('metric_rollups')
-                                .select('id, status')
-                                .eq('company_id', companyUuid)
-                                .eq('metric_date', paymentDate)
-                                .order('created_at', { ascending: false })
-                                .limit(1)
-                                .maybeSingle();
-
-                            if (existingRollup) {
-                                await supabase
-                                    .from('metric_rollups')
-                                    .update({
-                                        revenue,
-                                        payment_count: paymentCount,
-                                        customer_count: customerCount,
-                                        status: rollupStatus,
-                                        updated_at: new Date().toISOString(),
-                                    })
-                                    .eq('id', existingRollup.id);
-                            } else {
-                                await supabase
-                                    .from('metric_rollups')
-                                    .insert({
-                                        company_id: companyUuid,
-                                        metric_date: paymentDate,
-                                        revenue,
-                                        payment_count: paymentCount,
-                                        customer_count: customerCount,
-                                        churn_count: 0,
-                                        status: rollupStatus,
-                                    });
-                            }
+                            await syncMetricRollupForDate(supabase, companyUuid, body.payment_timestamp);
                         } catch (rollupErr) {
                             console.warn('Metric rollup update error:', rollupErr);
                         }

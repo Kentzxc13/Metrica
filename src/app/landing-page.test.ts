@@ -26,7 +26,7 @@ test('src/app/page.tsx composes all canonical landing sections without Dashboard
 });
 
 test('Zero landing components import DashboardContext, DashboardShell, or fetch /api/*', () => {
-  for (const dirName of ['components/landing', 'components/landing-v2']) {
+  for (const dirName of ['components/landing']) {
     const landingDir = path.join(srcDir, dirName);
     const files = fs
       .readdirSync(landingDir)

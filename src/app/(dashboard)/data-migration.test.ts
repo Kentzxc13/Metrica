@@ -5,15 +5,41 @@ import { INITIAL_BOARD_MEETINGS } from './governance/governanceData';
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('INITIAL_DATA_PIPELINES holds valid pipeline configurations without missing telemetry data', () => {
+test('INITIAL_DATA_PIPELINES holds valid, security-safe connector metadata without exposed endpoints or secrets', () => {
     assert.equal(INITIAL_DATA_PIPELINES.length, 5, 'Should have exactly 5 pipelines');
-    
+
+    const fingerprints = new Set<string>();
     for (const pipeline of INITIAL_DATA_PIPELINES) {
         assert.ok(pipeline.id, 'Pipeline must have an id');
         assert.ok(pipeline.name, 'Pipeline must have a name');
-        assert.ok(pipeline.endpoint.startsWith('/api/webhooks/stripe'), 'Endpoint must point to Stripe webhook API');
-        assert.ok(pipeline.sha256Verification.startsWith('sha256:whsec_'), 'SHA-256 verification string must be valid');
+        assert.ok(pipeline.connectorId.startsWith('conn_'), 'Connector must use an opaque conn_ identifier');
+        assert.ok(pipeline.verificationScheme.includes('HMAC-SHA256'), 'Verification scheme must declare HMAC-SHA256');
+        assert.ok(pipeline.keyFingerprint.startsWith('Key ••••'), 'Key fingerprint must be masked');
         assert.equal(pipeline.status, 'Healthy');
+        fingerprints.add(pipeline.keyFingerprint);
+    }
+
+    assert.equal(
+        fingerprints.size,
+        INITIAL_DATA_PIPELINES.length,
+        'Each connector must have a unique masked key fingerprint (no shared secret across tenants)'
+    );
+
+    const pipelineDataSrc = fs.readFileSync(path.join(__dirname, 'integrations/pipelineData.ts'), 'utf8');
+    const integrationsPageSrc = fs.readFileSync(path.join(__dirname, 'integrations/page.tsx'), 'utf8');
+    const helpPageSrc = fs.readFileSync(path.join(__dirname, 'help/page.tsx'), 'utf8');
+    const settingsPageSrc = fs.readFileSync(path.join(__dirname, 'settings/page.tsx'), 'utf8');
+    for (const [label, src] of [
+        ['pipelineData.ts', pipelineDataSrc],
+        ['integrations/page.tsx', integrationsPageSrc],
+        ['help/page.tsx', helpPageSrc],
+        ['settings/page.tsx', settingsPageSrc],
+    ] as const) {
+        assert.ok(!src.includes('whsec_'), `${label} must never expose whsec_ signing secrets`);
+        assert.ok(!src.includes('mtr_live_'), `${label} must never expose live bearer tokens`);
+        assert.ok(!src.includes('/api/webhooks/stripe'), `${label} must not expose raw internal webhook routes`);
+        assert.ok(!src.includes('?company_id='), `${label} must not expose query-string company slugs`);
+        assert.ok(!src.includes('https://api.metrica.io'), `${label} must not hardcode public telemetry API URLs with tokens`);
     }
 });
 

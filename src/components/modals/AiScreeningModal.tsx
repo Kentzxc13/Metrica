@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Company } from '@/types/company';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 
 interface AiScreeningModalProps {
     isOpen: boolean;
@@ -29,9 +30,19 @@ export function AiScreeningModal({ isOpen, onClose, company }: AiScreeningModalP
 
                 <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
-                        <div>
-                            <span className="text-xs text-gray-400 uppercase tracking-wider block font-semibold">Analyzed Company</span>
-                            <span className="text-sm font-bold text-gray-900">{company.name}</span>
+                        <div className="flex items-center gap-2.5">
+                            <CompanyAvatar
+                                name={company.name}
+                                initial={company.initial}
+                                websiteDomain={company.websiteDomain}
+                                logoUrl={company.logoUrl}
+                                logoTone={company.logoTone}
+                                size="md"
+                            />
+                            <div>
+                                <span className="text-xs text-gray-400 uppercase tracking-wider block font-semibold">Analyzed Company</span>
+                                <span className="text-sm font-bold text-gray-900">{company.name}</span>
+                            </div>
                         </div>
                         <div className="text-right">
                             <span className="text-xs text-gray-400 uppercase tracking-wider block font-semibold">AI Risk Tier</span>

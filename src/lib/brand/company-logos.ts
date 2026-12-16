@@ -1,4 +1,14 @@
-export type BrandMarkKey = "cloudnest" | "acquiredflow";
+export type BrandMarkKey =
+  | "metrica"
+  | "cloudnest"
+  | "acquiredflow"
+  | "payloop"
+  | "nimbuspay"
+  | "quickbill"
+  | "cybershield"
+  | "flowops"
+  | "datasync"
+  | "pulseai";
 
 export interface KnownBrandLogo {
   kind: "local-svg" | "brand-mark";
@@ -65,6 +75,10 @@ export const KNOWN_BRAND_LOGOS: Record<string, KnownBrandLogo> = {
     kind: "local-svg",
     src: "/logos/ycombinator.svg",
   },
+  metrica: {
+    kind: "brand-mark",
+    markKey: "metrica",
+  },
   cloudnest: {
     kind: "brand-mark",
     markKey: "cloudnest",
@@ -72,6 +86,34 @@ export const KNOWN_BRAND_LOGOS: Record<string, KnownBrandLogo> = {
   acquiredflow: {
     kind: "brand-mark",
     markKey: "acquiredflow",
+  },
+  payloop: {
+    kind: "brand-mark",
+    markKey: "payloop",
+  },
+  nimbuspay: {
+    kind: "brand-mark",
+    markKey: "nimbuspay",
+  },
+  quickbill: {
+    kind: "brand-mark",
+    markKey: "quickbill",
+  },
+  cybershield: {
+    kind: "brand-mark",
+    markKey: "cybershield",
+  },
+  flowops: {
+    kind: "brand-mark",
+    markKey: "flowops",
+  },
+  datasync: {
+    kind: "brand-mark",
+    markKey: "datasync",
+  },
+  pulseai: {
+    kind: "brand-mark",
+    markKey: "pulseai",
   },
 };
 

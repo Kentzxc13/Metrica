@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { AuthUserContext } from "@/lib/auth/context";
+import type { Company } from "@/types/company";
 import { DashboardProvider, useDashboard } from "@/context/DashboardContext";
 import { LeftSidebar } from "@/components/layout/LeftSidebar";
 import { TopBar } from "@/components/layout/TopBar";
@@ -68,12 +69,17 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 export function DashboardShell({
   children,
   initialAuth,
+  initialCompanies,
 }: {
   children: React.ReactNode;
   initialAuth: AuthUserContext;
+  initialCompanies?: Company[];
 }) {
   return (
-    <DashboardProvider initialAuth={initialAuth}>
+    <DashboardProvider
+      initialAuth={initialAuth}
+      initialCompanies={initialCompanies}
+    >
       <DashboardLayoutContent>{children}</DashboardLayoutContent>
     </DashboardProvider>
   );

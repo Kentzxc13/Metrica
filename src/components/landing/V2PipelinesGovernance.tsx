@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { CompanyAvatar } from "@/components/brand/CompanyAvatar";
 import { GOVERNANCE_MILESTONES, PIPELINE_ROWS } from "./v2Data";
 
 export function V2PipelinesGovernance() {
@@ -124,9 +125,14 @@ export function V2PipelinesGovernance() {
                     {PIPELINE_ROWS.map((pipe) => (
                       <tr key={pipe.id} className="v2-pg-row hover:bg-gray-50/70">
                         <td className="px-3 py-3">
-                          <div className="font-semibold text-gray-900">{pipe.pipeline}</div>
-                          <div className="text-[11px] text-gray-500">
-                            {pipe.venture} · {pipe.protocol}
+                          <div className="flex items-center gap-2.5">
+                            <CompanyAvatar name={pipe.venture} size="sm" />
+                            <div>
+                              <div className="font-semibold text-gray-900">{pipe.pipeline}</div>
+                              <div className="text-[11px] text-gray-500">
+                                {pipe.venture} · {pipe.protocol}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="px-3 py-3">
@@ -208,7 +214,10 @@ export function V2PipelinesGovernance() {
                           {m.date}
                         </span>
                       </div>
-                      <div className="mt-1.5 truncate text-xs font-semibold">{m.company}</div>
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        <CompanyAvatar name={m.company} size="xs" />
+                        <span className="truncate text-xs font-semibold">{m.company}</span>
+                      </div>
                       <div
                         className={`mt-1 font-mono text-[10px] ${
                           isSelected ? "text-emerald-400" : "text-gray-500"

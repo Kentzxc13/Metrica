@@ -26,12 +26,12 @@ export default function HelpPage() {
         setOpenFaq(openFaq === index ? null : index);
     };
 
-    const handleCopyCurl = () => {
+    const handleCopySafeTemplate = () => {
         if (typeof navigator !== 'undefined') {
             navigator.clipboard.writeText(
-                `curl -X POST https://api.metrica.io/v1/telemetry/test-ping \\\n  -H "Authorization: Bearer mtr_live_test_sample" \\\n  -H "X-Metrica-Signature: sha256=e3b0c44298fc1c149afbf4c8996fb924" \\\n  -H "Content-Type: application/json" \\\n  -d '{"event":"audit.ping","timestamp":1788964000,"status":"ok"}'`
+                `# Configure via server-side Stripe Dashboard — never embed secrets in client code\nPOST $METRICA_WEBHOOK_INGRESS_URL\nStripe-Signature: t=$UNIX_TIMESTAMP,v1=$HMAC_SHA256_SIGNATURE\nContent-Type: application/json\n\n{\n  "type": "invoice.paid",\n  "data": { "object": { "metadata": { "company_id": "<TENANT_UUID>" } } }\n}`
             );
-            showActionToast('Test cURL command copied to clipboard');
+            showActionToast('Safe signed webhook template copied (zero secrets included)');
         }
     };
 
@@ -204,17 +204,18 @@ export default function HelpPage() {
             <section className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-card" data-purpose="test-guide-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-gray-100">
                     <div>
-                        <h2 className="text-sm font-semibold text-gray-900">API &amp; Webhook Test Verification Guide</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Standard testing procedure for ingesting verified financial events into Metrica</p>
+                        <h2 className="text-sm font-semibold text-gray-900">Webhook Verification Guide</h2>
+                        <p className="text-xs text-gray-500 mt-0.5">Standard server-side procedure for ingesting cryptographically signed financial events into Metrica</p>
                     </div>
                     <button
-                        onClick={handleCopyCurl}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs"
+                        type="button"
+                        onClick={handleCopySafeTemplate}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-xs cursor-pointer"
                     >
                         <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
                         </svg>
-                        <span>Copy Test cURL</span>
+                        <span>Copy Safe Template</span>
                     </button>
                 </div>
 
@@ -222,21 +223,21 @@ export default function HelpPage() {
                     {/* Verification Checklist */}
                     <div className="lg:col-span-5 space-y-3">
                         <div className="p-3 rounded-xl border border-gray-100 bg-gray-50/50">
-                            <div className="text-xs font-semibold text-gray-900">Step 1: Header Authentication</div>
+                            <div className="text-xs font-semibold text-gray-900">Step 1: HMAC-SHA256 Signing</div>
                             <p className="text-xs text-gray-500 mt-1">
-                                Include your Bearer token and HMAC-SHA256 signature in the request headers (<span className="font-mono text-gray-700">X-Metrica-Signature</span>).
+                                Sign every payload server-side with your encrypted webhook secret (<span className="font-mono text-gray-700">Stripe-Signature</span>). Never embed bearer tokens or signing keys in browser code.
                             </p>
                         </div>
                         <div className="p-3 rounded-xl border border-gray-100 bg-gray-50/50">
-                            <div className="text-xs font-semibold text-gray-900">Step 2: Dispatch Test Payload</div>
+                            <div className="text-xs font-semibold text-gray-900">Step 2: Dispatch Tenant-Scoped Payload</div>
                             <p className="text-xs text-gray-500 mt-1">
-                                Send a POST request to <span className="font-mono text-gray-700">/v1/telemetry/test-ping</span>. The ingestion edge accepts JSON payloads up to 2MB.
+                                Send a signed <span className="font-mono text-gray-700">POST</span> request to <span className="font-mono text-gray-700">$METRICA_WEBHOOK_INGRESS_URL</span> with an explicit tenant UUID in event metadata.
                             </p>
                         </div>
                         <div className="p-3 rounded-xl border border-gray-100 bg-gray-50/50">
                             <div className="text-xs font-semibold text-gray-900">Step 3: Verify ACK &amp; Hash Receipt</div>
                             <p className="text-xs text-gray-500 mt-1">
-                                Expect an HTTP 200 OK with the cryptographic event hash. The verified record immediately appears in the Event Ledger.
+                                Expect <span className="font-mono text-gray-700">HTTP 200 OK</span> with a SHA-256 verification hash in the Event Ledger. Unsigned or invalid payloads are rejected with <span className="font-mono text-gray-700">HTTP 401</span>.
                             </p>
                         </div>
                     </div>
@@ -244,15 +245,15 @@ export default function HelpPage() {
                     {/* Terminal Block */}
                     <div className="lg:col-span-7 bg-[#0f1115] text-gray-300 p-4 rounded-xl font-mono text-xs overflow-x-auto shadow-inner border border-zinc-800">
                         <div className="flex items-center justify-between text-zinc-500 pb-2 mb-2 border-b border-zinc-800 text-[11px]">
-                            <span>bash — curl verification request</span>
+                            <span>signed webhook contract — environment placeholders only</span>
                             <span className="text-zinc-600">HTTPS POST</span>
                         </div>
                         <pre className="text-zinc-200 leading-relaxed font-mono whitespace-pre-wrap">
-                            <span className="text-emerald-400">curl</span> -X POST https://api.metrica.io/v1/telemetry/test-ping \{'\n'}
-                            {'  '}-H <span className="text-amber-300">&quot;Authorization: Bearer mtr_live_test_sample&quot;</span> \{'\n'}
-                            {'  '}-H <span className="text-amber-300">&quot;X-Metrica-Signature: sha256=e3b0c44298fc1c149afbf4c8996fb924&quot;</span> \{'\n'}
-                            {'  '}-H <span className="text-amber-300">&quot;Content-Type: application/json&quot;</span> \{'\n'}
-                            {'  '}-d <span className="text-cyan-300">&#39;{`{"event":"audit.ping","timestamp":1788964000,"status":"ok"}`}&#39;</span>
+                            <span className="text-zinc-500"># Configure via server-side Stripe Dashboard — never embed secrets in client code</span>{'\n'}
+                            <span className="text-emerald-400">POST</span> <span className="text-sky-300">$METRICA_WEBHOOK_INGRESS_URL</span>{'\n'}
+                            Stripe-Signature: <span className="text-amber-300">t=$UNIX_TIMESTAMP,v1=$HMAC_SHA256_SIGNATURE</span>{'\n'}
+                            Content-Type: application/json{'\n\n'}
+                            {`{\n  "type": "invoice.paid",\n  "data": { "object": { "metadata": { "company_id": "`}<span className="text-sky-300">&lt;TENANT_UUID&gt;</span>{`" } } }\n}`}
                         </pre>
                     </div>
                 </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { StartupProspect } from '@/types/screening';
+import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { useDashboard } from '@/context/DashboardContext';
 
 interface AddProspectModalProps {
@@ -216,8 +217,9 @@ export function AddProspectModal({
                             className="p-2 rounded-lg bg-white border border-emerald-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-all group disabled:opacity-50"
                         >
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-emerald-800 group-hover:text-emerald-900">
-                                    NimbusPay
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 group-hover:text-emerald-900">
+                                    <CompanyAvatar name="NimbusPay Gateway" initial="NP" size="xs" />
+                                    <span>NimbusPay</span>
                                 </span>
                                 <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
                                     TC-04
@@ -235,8 +237,9 @@ export function AddProspectModal({
                             className="p-2 rounded-lg bg-white border border-rose-200 hover:border-rose-300 hover:bg-rose-50/50 text-left transition-all group disabled:opacity-50"
                         >
                             <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-rose-800 group-hover:text-rose-900">
-                                    QuickBill
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-800 group-hover:text-rose-900">
+                                    <CompanyAvatar name="QuickBill SaaS" initial="QB" size="xs" />
+                                    <span>QuickBill</span>
                                 </span>
                                 <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">
                                     TC-05

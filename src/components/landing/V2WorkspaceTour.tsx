@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { CompanyAvatar } from "@/components/brand/CompanyAvatar";
 import {
   AUDIT_LEDGER_ROWS,
   BENCHMARK_ROWS,
@@ -74,9 +75,7 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                 <tr key={row.id} className="hover:bg-gray-50/70">
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black font-mono text-[11px] font-bold text-white">
-                        {row.initial}
-                      </span>
+                      <CompanyAvatar name={row.name} initial={row.initial} size="sm" />
                       <div>
                         <div className="font-semibold text-gray-900">{row.name}</div>
                         <div className="text-[11px] text-gray-500">{row.sector}</div>
@@ -134,9 +133,12 @@ function WorkspacePanel({ step }: { step: TourStep }) {
           >
             <div>
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">{deal.name}</h3>
-                  <p className="text-[11px] text-gray-500">{deal.sector}</p>
+                <div className="flex items-center gap-2.5">
+                  <CompanyAvatar name={deal.name} size="md" />
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900">{deal.name}</h3>
+                    <p className="text-[11px] text-gray-500">{deal.sector}</p>
+                  </div>
                 </div>
                 <span
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${deal.highChurn
@@ -268,8 +270,13 @@ function WorkspacePanel({ step }: { step: TourStep }) {
               {CAPTABLE_ROWS.map((row) => (
                 <tr key={row.id} className="hover:bg-gray-50/70">
                   <td className="px-3 py-3">
-                    <div className="font-semibold text-gray-900">{row.venture}</div>
-                    <div className="text-[11px] text-gray-500">{row.sector}</div>
+                    <div className="flex items-center gap-2.5">
+                      <CompanyAvatar name={row.venture} size="sm" />
+                      <div>
+                        <div className="font-semibold text-gray-900">{row.venture}</div>
+                        <div className="text-[11px] text-gray-500">{row.sector}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-3 py-3">
                     <span className="inline-block whitespace-nowrap rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-[11px] text-gray-700">
@@ -328,8 +335,13 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                   <div className="text-[11px] text-gray-500">{row.eventName}</div>
                 </td>
                 <td className="px-3 py-3">
-                  <div className="font-semibold text-gray-900">{row.customer}</div>
-                  <div className="text-[11px] text-gray-500">{row.workspace}</div>
+                  <div className="flex items-center gap-2">
+                    <CompanyAvatar name={row.workspace} size="xs" />
+                    <div>
+                      <div className="font-semibold text-gray-900">{row.customer}</div>
+                      <div className="text-[11px] text-gray-500">{row.workspace}</div>
+                    </div>
+                  </div>
                 </td>
                 <td
                   className={`px-3 py-3 font-mono font-bold tabular-nums ${row.positive ? "text-emerald-600" : "text-rose-600"
