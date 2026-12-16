@@ -57,3 +57,7 @@ mcp_config.json
 .agents/
 .codex/
 .impeccable/
+
+# Supabase local migrations (kept out of git)
+supabase/migrations/
+supabase_migration.sql
