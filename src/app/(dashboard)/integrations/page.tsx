@@ -255,7 +255,7 @@ export default function IntegrationsPage() {
                         </div>
 
                         {/* Protocol Filter Tabs */}
-                        <div className="inline-flex items-center rounded-xl bg-gray-100 p-0.5 text-xs font-medium text-gray-600">
+                        <div className="flex flex-wrap items-center gap-0.5 rounded-xl bg-gray-100 p-0.5 text-xs font-medium text-gray-600">
                             {(['All', 'Stripe', 'Webhooks', 'GraphQL', 'OAuth'] as const).map((proto) => {
                                 const isActive = filterProtocol === proto;
                                 return (
@@ -278,7 +278,7 @@ export default function IntegrationsPage() {
 
                     {/* Table Body */}
                     <div className="overflow-x-auto overflow-y-visible">
-                        <table className="w-full text-left text-xs text-gray-600">
+                        <table className="w-full min-w-[760px] text-left text-xs text-gray-600">
                             <thead className="bg-gray-50/70 border-b border-gray-100 text-gray-400 font-semibold uppercase tracking-wider text-[10px]">
                                 <tr>
                                     <th className="py-3 px-4">Pipeline &amp; Venture</th>
@@ -534,7 +534,7 @@ export default function IntegrationsPage() {
                     onClick={() => setIsPolicyModalOpen(false)}
                 >
                     <div
-                        className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl space-y-4"
+                        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl space-y-4"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3">

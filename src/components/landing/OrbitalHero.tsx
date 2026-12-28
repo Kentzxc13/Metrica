@@ -397,11 +397,11 @@ export function OrbitalHero({
       </div>
 
       {/* Auth-Ready Floating Pill Navbar */}
-      <header className="relative z-30 px-4 pt-4 md:px-6">
-        <div className="orbital-nav mx-auto flex h-14 max-w-5xl items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white/95 px-3.5 shadow-[0_2px_12px_rgba(9,9,11,0.04)] backdrop-blur-sm md:px-5">
+      <header className="relative z-30 px-3 pt-3 sm:px-4 sm:pt-4 md:px-6">
+        <div className="orbital-nav mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 rounded-2xl border border-[#E4E4E7] bg-white/95 px-3 shadow-[0_2px_12px_rgba(9,9,11,0.04)] backdrop-blur-sm sm:px-4 md:px-5">
           <Link
             href="/"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+            className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] sm:gap-2.5"
           >
             <MetricaLogo className="h-7 w-7 shrink-0" />
             <span className="text-sm font-semibold tracking-[-0.02em] text-[#09090B]">
@@ -435,11 +435,11 @@ export function OrbitalHero({
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {isAuthenticated ? (
               <Link
                 href="/dashboard"
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-[#09090B] px-3 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] sm:px-4"
                 title={workspaceName ? `Open ${workspaceName}` : "Open Dashboard"}
               >
                 {userInitials && (
@@ -453,13 +453,13 @@ export function OrbitalHero({
               <>
                 <Link
                   href="/login"
-                  className="inline-flex h-9 items-center rounded-full border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                  className="inline-flex h-9 items-center whitespace-nowrap rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#F4F4F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] sm:px-4"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/signup"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#09090B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#09090B] px-3 text-xs font-medium text-white transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B] sm:px-4"
                 >
                   <span>Get Started</span>
                 </Link>
@@ -506,8 +506,8 @@ export function OrbitalHero({
         <h1
           className="orbital-headline mt-4 max-w-2xl font-semibold tracking-[-0.03em] text-[#09090B]"
           style={{
-            fontSize: "clamp(2.35rem, 4.9vw, 3.85rem)",
-            lineHeight: 1.07,
+            fontSize: "clamp(1.9rem, 6.2vw, 3.85rem)",
+            lineHeight: 1.08,
           }}
         >
           Portfolio intelligence
@@ -522,16 +522,16 @@ export function OrbitalHero({
         </p>
 
         {/* Dual Pill CTAs */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex w-full max-w-md flex-col items-stretch justify-center gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-3">
           <Link
             href={isAuthenticated ? "/dashboard" : "/signup"}
-            className="orbital-cta inline-flex h-11 items-center gap-2 rounded-full bg-[#09090B] px-6 text-sm font-medium text-white shadow-[0_6px_18px_-4px_rgba(9,9,11,0.28)] transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+            className="orbital-cta inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#09090B] px-6 text-sm font-medium text-white shadow-[0_6px_18px_-4px_rgba(9,9,11,0.28)] transition-colors hover:bg-[#27272A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
             <span>{isAuthenticated ? "Open Live Dashboard" : "Create Free Workspace"}</span>
           </Link>
           <Link
             href={isAuthenticated ? "/ai-screening" : "/login"}
-            className="orbital-cta inline-flex h-11 items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
+            className="orbital-cta inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#E4E4E7] bg-white px-6 text-sm font-medium text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#09090B]"
           >
             <span>{isAuthenticated ? "Explore AI Screening" : "Sign in to Workspace"}</span>
           </Link>
@@ -546,7 +546,7 @@ export function OrbitalHero({
           {/* Soft Emerald Radial Aura */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-12 -top-4 -bottom-4 rounded-full"
+            className="pointer-events-none absolute -inset-x-6 -top-4 -bottom-4 rounded-full sm:-inset-x-12"
             style={{
               background:
                 "radial-gradient(ellipse 68% 58% at 50% 58%, rgba(5, 150, 105, 0.14) 0%, rgba(5, 150, 105, 0.04) 50%, rgba(255, 255, 255, 0) 78%)",
@@ -561,7 +561,7 @@ export function OrbitalHero({
                 type="button"
                 onClick={() => handleAdvanceCard()}
                 aria-label={`${card.entity} ${card.actionText} ${card.highlight}. Click to view next live event.`}
-                className={`orbital-card-${index} absolute inset-x-0 top-0 flex h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[#E4E4E7]/90 bg-white px-5 text-left shadow-[0_10px_28px_-8px_rgba(9,9,11,0.09)] transition-colors will-change-transform hover:border-[#D4D4D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]`}
+                className={`orbital-card-${index} absolute inset-x-0 top-0 flex h-[76px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-[#E4E4E7]/90 bg-white px-3.5 text-left shadow-[0_10px_28px_-8px_rgba(9,9,11,0.09)] transition-colors will-change-transform hover:border-[#D4D4D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669] sm:gap-4 sm:px-5`}
               >
                 <div className="flex min-w-0 items-center gap-3.5">
                   <MockupCompanyAvatar kind={card.logoKind} />

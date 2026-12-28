@@ -180,7 +180,7 @@ export function AddPaymentModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-gray-200 space-y-4 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                     <h3 className="text-base font-bold text-gray-900">
                         Add New Transaction
@@ -208,7 +208,7 @@ export function AddPaymentModal({
 
                 <form onSubmit={handleSubmit} className="space-y-3">
                     {/* Editable Event Code & Payment Date (auto-filled by default) */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label className="flex items-center justify-between text-xs font-semibold text-gray-700 mb-1">
                                 <span>Event ID</span>

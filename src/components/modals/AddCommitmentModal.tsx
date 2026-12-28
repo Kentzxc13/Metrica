@@ -117,7 +117,7 @@ export function AddCommitmentModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-gray-200 space-y-4 animate-in fade-in zoom-in-95">
                 {/* Header */}
                 <div className="flex items-start justify-between border-b border-gray-100 pb-3">
                     <div>
@@ -193,7 +193,7 @@ export function AddCommitmentModal({
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label className="text-[11px] uppercase tracking-wider font-semibold text-gray-500 block mb-1">
                                 Lead / Owner

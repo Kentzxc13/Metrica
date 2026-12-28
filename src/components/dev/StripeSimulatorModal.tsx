@@ -157,7 +157,7 @@ export function StripeSimulatorModal({ isOpen, onClose, onSuccess }: StripeSimul
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+            <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl flex flex-col">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40">
                     <div className="flex items-center gap-2.5">
@@ -206,7 +206,7 @@ export function StripeSimulatorModal({ isOpen, onClose, onSuccess }: StripeSimul
                         <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
                             Stripe Event Scenario
                         </label>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {EVENT_PRESETS.map((preset, idx) => (
                                 <button
                                     key={preset.name}
@@ -235,7 +235,7 @@ export function StripeSimulatorModal({ isOpen, onClose, onSuccess }: StripeSimul
                     </div>
 
                     {/* Custom Customer / Overrides */}
-                    <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
                             <label className="block text-[11px] text-zinc-500 mb-1">Customer Name (Optional)</label>
                             <input

@@ -189,7 +189,7 @@ export function V2PipelinesGovernance() {
               <div
                 role="tablist"
                 aria-label="Select portfolio company governance session"
-                className="grid grid-cols-3 gap-2"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
               >
                 {GOVERNANCE_MILESTONES.map((m, idx) => {
                   const isSelected = idx === selectedIdx;

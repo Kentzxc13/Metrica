@@ -302,9 +302,10 @@ export function V2CockpitShowcase() {
               </div>
 
               {/* Dense 36-col x 14-row Interactive Matrix — 100% faithful to /dashboard */}
+              <div className="mt-4 overflow-x-auto custom-scrollbar border-t border-dashed border-gray-100 pt-4 pb-1">
               <div
                 onMouseLeave={() => setHoveredCol(null)}
-                className="relative mt-4 select-none border-t border-dashed border-gray-100 pt-4 pb-1"
+                className="relative min-w-[540px] select-none"
               >
                 {/* Background Scale Ticks & Horizontal Dashed Gridlines matching /dashboard */}
                 <div
@@ -456,6 +457,7 @@ export function V2CockpitShowcase() {
                     );
                   })}
                 </div>
+              </div>
               </div>
             </div>
 

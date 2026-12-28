@@ -181,7 +181,7 @@ export function AddProspectModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-5 animate-in fade-in zoom-in-95 my-8">
+            <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-gray-200 space-y-5 animate-in fade-in zoom-in-95 my-4 sm:my-8">
                 {/* Header */}
                 <div className="flex items-start justify-between border-b border-gray-100 pb-3">
                     <div>
@@ -277,7 +277,7 @@ export function AddProspectModal({
                         />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div>
                             <label className="text-[11px] uppercase tracking-wider font-semibold text-gray-500 block mb-1">
                                 MRR ($/mo)

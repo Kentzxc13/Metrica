@@ -16,7 +16,7 @@ export function AuditEventModal({ event, onClose, onShowToast }: AuditEventModal
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl max-w-xl w-full p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200">
                 {/* Header */}
                 <div className="flex items-start justify-between border-b border-gray-100 pb-4">
                     <div>

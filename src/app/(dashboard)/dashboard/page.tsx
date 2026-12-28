@@ -1247,8 +1247,8 @@ function PopulatedDashboardOverview({
             </div>
             {/* OPTION 1: Harmonized Venture Alignment (Matching Revenue Breakdown Design 2) */}
             <div className="mt-3">
-              {/* Main Row: Dako nga figure on Left, Pill Switcher on Right */}
-              <div className="flex items-center justify-between">
+              {/* Main Row: Headline figure on Left, Pill Switcher on Right */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="text-2xl font-bold text-gray-900 font-mono tracking-tight">
                   {isOverviewLoading ? (
                     <SkeletonBone width={110} height={28} borderRadius={4} />
@@ -1281,8 +1281,8 @@ function PopulatedDashboardOverview({
               </div>
 
               {/* Dedicated Hairline Metadata Strip (Matches Revenue Breakdown Design 2) */}
-              <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px] font-mono">
-                <div className="flex items-center gap-3">
+              <div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="inline-flex items-center gap-1.5 text-gray-900">
                     <span className="w-2 h-2 rounded-full bg-black"></span>
                     <span className="font-semibold text-gray-700">Existing Users</span>
@@ -1304,9 +1304,10 @@ function PopulatedDashboardOverview({
           {isOverviewLoading ? (
             <SalesTrendSkeleton />
           ) : (
+            <div className="mt-6 overflow-x-auto custom-scrollbar border-t border-dashed border-gray-100 pt-4 pb-2">
             <div
               onMouseLeave={() => setHoveredCol(null)}
-              className="relative mt-6 pt-4 pb-2 border-t border-dashed border-gray-100 select-none"
+              className="relative min-w-[580px] select-none"
             >
 
             {/* Background Scale ticks & Horizontal Dashed Lines */}
@@ -1471,6 +1472,7 @@ function PopulatedDashboardOverview({
                 );
               })}
             </div>
+          </div>
           </div>
           )}
         </div>
@@ -1783,8 +1785,8 @@ function PopulatedDashboardOverview({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2.5">
-            <div className="relative w-56">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+            <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -1895,7 +1897,7 @@ function PopulatedDashboardOverview({
             className="w-full overflow-x-auto overflow-y-auto max-h-[252px] custom-scrollbar select-none"
             style={{ scrollbarWidth: "thin" }}
           >
-            <table className="w-full text-left text-xs border-collapse table-fixed">
+            <table className="w-full min-w-[780px] text-left text-xs border-collapse table-fixed">
               <thead className="sticky top-0 bg-white z-20">
                 <tr className="border-b border-gray-100 text-gray-400 font-semibold uppercase text-[11px] bg-white">
                   <th className="py-3 px-2 w-[3.5%] text-center">
