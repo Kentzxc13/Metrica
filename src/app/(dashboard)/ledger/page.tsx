@@ -603,7 +603,7 @@ export default function EventLedgerPage() {
                 </div>
 
                 <div className="overflow-x-auto overflow-y-hidden" style={{ overflowY: 'hidden' }}>
-                    <table className="w-full text-left text-xs border-collapse">
+                    <table className="w-full min-w-[780px] text-left text-xs border-collapse">
                         <thead>
                             <tr className="border-b border-gray-100 text-gray-400 font-semibold uppercase text-[11px]">
                                 <th className="py-3 px-3">Timestamp (UTC)</th>

@@ -170,7 +170,7 @@ export default function AiScreeningPage() {
                                 <SkeletonBone width="80%" height={12} borderRadius={3} />
                             </div>
 
-                            <div className="grid grid-cols-4 gap-2 border border-gray-100 rounded-xl bg-gray-50/70 p-2.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border border-gray-100 rounded-xl bg-gray-50/70 p-2.5">
                                 {Array.from({ length: 4 }).map((__, cIdx) => (
                                     <div key={cIdx} className="space-y-1">
                                         <SkeletonBone width={30} height={9} borderRadius={2} />
@@ -200,7 +200,7 @@ export default function AiScreeningPage() {
                                 className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-card flex flex-col justify-between hover:shadow-floating transition-shadow">
                             <div>
                                 {/* Header: Monogram, Name, Sector & Verification Badge */}
-                                <div className="flex items-start justify-between gap-3">
+                                <div className="flex flex-wrap items-start justify-between gap-2.5">
                                     <div className="flex items-center gap-3">
                                         <CompanyAvatar
                                             name={startup.name}
@@ -259,7 +259,7 @@ export default function AiScreeningPage() {
                                 </p>
 
                                 {/* Financial Details Strip (TC-06 Data Visibility) */}
-                                <div className="mt-4 grid grid-cols-4 gap-2 border border-gray-100 rounded-xl bg-gray-50/70 p-2.5">
+                                <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-2 border border-gray-100 rounded-xl bg-gray-50/70 p-2.5">
                                     <div title={`ARR: ${startup.arr}`}>
                                         <span className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider block">ARR</span>
                                         <span className="font-mono font-bold text-gray-900 text-xs block mt-0.5">{startup.arr}</span>

@@ -42,10 +42,10 @@ export function AuthSplitShell({ mode, children }: AuthSplitShellProps) {
   const isLogin = mode === "login";
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAFA] text-[#09090B] selection:bg-[#09090B] selection:text-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#FAFAFA] text-[#09090B] selection:bg-[#09090B] selection:text-white">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-12">
         {/* Left: Quiet Form Surface */}
-        <div className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:col-span-6 lg:border-r lg:border-[#E4E4E7]">
+        <div className="flex min-w-0 flex-col justify-between bg-white px-5 py-6 sm:px-12 sm:py-8 lg:col-span-6 lg:border-r lg:border-[#E4E4E7]">
           <header className="flex items-center justify-between">
             <Link
               href="/"

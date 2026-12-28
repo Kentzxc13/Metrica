@@ -6,7 +6,15 @@ import { usePathname } from "next/navigation";
 import { useDashboard } from "@/context/DashboardContext";
 import { CompanyAvatar } from "@/components/brand/CompanyAvatar";
 
-export function LeftSidebar() {
+interface LeftSidebarProps {
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function LeftSidebar({
+  isMobileOpen = false,
+  onCloseMobile,
+}: LeftSidebarProps = {}) {
   const pathname = usePathname();
   const {
     auth,
@@ -88,12 +96,52 @@ export function LeftSidebar() {
     .toUpperCase() || "WS";
 
   return (
-    <aside
-      className="sticky top-0 z-30 flex h-screen w-64 flex-shrink-0 select-none flex-col justify-between border-r border-gray-200/80 bg-white p-4"
-      data-purpose="sidebar-navigation"
-    >
-      {/* Top Segment: Workspace / Portfolio Company Switcher */}
+    <>
+      {/* Mobile & Tablet Drawer Backdrop */}
+      {isMobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] transition-opacity lg:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[280px] max-w-[85vw] flex-shrink-0 select-none flex-col justify-between border-r border-gray-200/80 bg-white p-4 transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:w-64 lg:max-w-none lg:translate-x-0 lg:shadow-none ${
+          isMobileOpen
+            ? "translate-x-0 shadow-2xl"
+            : "-translate-x-full pointer-events-none lg:pointer-events-auto"
+        }`}
+        data-purpose="sidebar-navigation"
+      >
+      {/* Top Segment: Workspace / Portfolio Company Switcher + Mobile Close */}
       <div className="flex-shrink-0 border-b border-gray-100/70 pb-3">
+        <div className="mb-2.5 flex items-center justify-between lg:hidden">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            Workspace Navigation
+          </span>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+          >
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 18L18 6M6 6l12 12"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
+        </div>
         <div ref={switcherRef} className="relative">
           <button
             type="button"
@@ -210,6 +258,7 @@ export function LeftSidebar() {
                   type="button"
                   onClick={() => {
                     setIsWorkspaceOpen(false);
+                    onCloseMobile?.();
                     openAddCompanyModal();
                   }}
                   className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-[#09090B] transition-colors hover:bg-gray-50"
@@ -679,6 +728,7 @@ export function LeftSidebar() {
           </div>
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -328,7 +328,7 @@ export default function CapTableOwnershipPage() {
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-gray-600">
+                    <table className="w-full min-w-[780px] text-left text-xs text-gray-600">
                         <thead>
                             <tr className="border-b border-gray-200/80 text-[10px] uppercase font-bold text-gray-400 tracking-wider bg-gray-50/50">
                                 <th className="py-3 px-3">Venture &amp; Sector</th>

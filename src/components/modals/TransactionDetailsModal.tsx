@@ -38,7 +38,7 @@ export function TransactionDetailsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200 text-left">
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200 text-left">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-gray-100 pb-3">
           <div>
@@ -122,7 +122,7 @@ export function TransactionDetailsModal({
         </div>
 
         {/* Metadata Grid */}
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="border border-gray-100 rounded-xl p-3 bg-white shadow-2xs">
             <span className="text-[10px] uppercase font-bold text-gray-400 block">
               Timestamp &amp; Ingestion

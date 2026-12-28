@@ -23,7 +23,7 @@ export function StartupMemoModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl max-w-xl w-full p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 border border-gray-200 shadow-floating space-y-4 animate-in zoom-in-95 duration-200">
                 {/* Header */}
                 <div className="flex items-start justify-between border-b border-gray-100 pb-4">
                     <div className="flex items-center gap-3">
@@ -62,7 +62,7 @@ export function StartupMemoModal({
                 {/* Unit Economics & Capital Efficiency */}
                 <div>
                     <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">Unit Economics &amp; Capital Efficiency</span>
-                    <div className="grid grid-cols-4 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div className="bg-gray-50 border border-gray-100 rounded-xl p-2.5 text-center">
                             <span className="text-[10px] text-gray-400 uppercase block font-semibold">LTV : CAC</span>
                             <span className="text-xs font-mono font-bold text-gray-900 mt-0.5 block">{startup.unitEconomics.ltvCac}</span>

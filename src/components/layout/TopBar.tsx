@@ -8,7 +8,11 @@ import { UserAvatar } from '@/components/brand/UserAvatar';
 import { CompanyAvatar } from '@/components/brand/CompanyAvatar';
 import { signoutAction } from '@/lib/auth/actions';
 
-export function TopBar() {
+interface TopBarProps {
+    onOpenMobileNav?: () => void;
+}
+
+export function TopBar({ onOpenMobileNav }: TopBarProps = {}) {
     const pathname = usePathname();
     const router = useRouter();
     const {
@@ -93,63 +97,79 @@ export function TopBar() {
     };
 
     return (
-        <header className="flex items-center justify-between py-1" data-purpose="top-navigation-bar">
-            {/* Breadcrumb */}
-            <nav className="flex items-center text-xs font-medium text-gray-400 space-x-1.5">
-                <Link
-                    href="/dashboard"
-                    className="text-gray-500 hover:text-gray-800 transition-colors">
-                    Dashboard
-                </Link>
-                <svg className="w-3.5 h-3.5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path clipRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" fillRule="evenodd"></path>
-                </svg>
-                <span className="inline-flex items-center gap-1.5 text-gray-900 font-semibold">
-                    {pathname === '/dashboard' && currentCompany && (
-                        <CompanyAvatar
-                            name={currentCompany.name}
-                            initial={currentCompany.initial}
-                            websiteDomain={currentCompany.websiteDomain}
-                            logoUrl={currentCompany.logoUrl}
-                            logoTone={currentCompany.logoTone}
-                            size="xs"
-                        />
-                    )}
-                    <span>{getPageTitle()}</span>
-                </span>
-            </nav>
-
-            {/* Right Header Actions */}
-            <div className="flex items-center gap-3">
-                {/* Global Search Input with Dynamic Placeholder & Keyboard Shortcut (Cmd+K) */}
-                <div className="relative w-64 md:w-80">
-                    <input
-                        ref={searchInputRef}
-                        value={globalSearchQuery}
-                        onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-16 py-1.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all shadow-sm"
-                        placeholder={getSearchPlaceholder()}
-                        type="text"
-                    />
-                    <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                        <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+        <header className="flex flex-col gap-2.5 py-1 md:flex-row md:items-center md:justify-between" data-purpose="top-navigation-bar">
+            {/* Top Row on Mobile / Left Side on Desktop: Drawer Trigger + Breadcrumb + Right Actions */}
+            <div className="flex min-w-0 items-center justify-between gap-2 md:flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                    {/* Mobile & Tablet Navigation Drawer Button */}
+                    <button
+                        type="button"
+                        onClick={onOpenMobileNav}
+                        aria-label="Open navigation menu"
+                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-2xs transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 lg:hidden"
+                    >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
-                    </div>
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
-                        {globalSearchQuery && (
-                            <button
-                                onClick={() => setGlobalSearchQuery('')}
-                                className="text-gray-400 hover:text-gray-600 p-0.5 rounded transition-colors"
-                                title="Clear search">
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-                                </svg>
-                            </button>
-                        )}
-                        <span className="text-[10px] text-gray-400 font-mono border border-gray-200 px-1 py-0.5 rounded bg-gray-50 pointer-events-none">⌘ K</span>
-                    </div>
+                    </button>
+
+                    {/* Breadcrumb */}
+                    <nav className="flex min-w-0 items-center space-x-1.5 text-xs font-medium text-gray-400">
+                        <Link
+                            href="/dashboard"
+                            className="hidden shrink-0 text-gray-500 transition-colors hover:text-gray-800 sm:inline">
+                            Dashboard
+                        </Link>
+                        <svg className="hidden h-3.5 w-3.5 shrink-0 text-gray-400 sm:block" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path clipRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" fillRule="evenodd"></path>
+                        </svg>
+                        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-gray-900">
+                            {pathname === '/dashboard' && currentCompany && (
+                                <CompanyAvatar
+                                    name={currentCompany.name}
+                                    initial={currentCompany.initial}
+                                    websiteDomain={currentCompany.websiteDomain}
+                                    logoUrl={currentCompany.logoUrl}
+                                    logoTone={currentCompany.logoTone}
+                                    size="xs"
+                                />
+                            )}
+                            <span className="truncate">{getPageTitle()}</span>
+                        </span>
+                    </nav>
                 </div>
+
+                {/* Right Header Actions (Desktop Search + Action Icons) */}
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                    {/* Global Search Input — Inline on md+, Full-Width Second Row below on Mobile */}
+                    <div className="relative hidden md:block md:w-56 lg:w-64 xl:w-80">
+                        <input
+                            ref={searchInputRef}
+                            value={globalSearchQuery}
+                            onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                            className="w-full rounded-xl border border-gray-200 bg-white py-1.5 pl-8 pr-16 text-xs text-gray-700 placeholder-gray-400 shadow-sm transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-black"
+                            placeholder={getSearchPlaceholder()}
+                            type="text"
+                        />
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
+                            <svg className="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                            </svg>
+                        </div>
+                        <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
+                            {globalSearchQuery && (
+                                <button
+                                    onClick={() => setGlobalSearchQuery('')}
+                                    className="rounded p-0.5 text-gray-400 transition-colors hover:text-gray-600"
+                                    title="Clear search">
+                                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                    </svg>
+                                </button>
+                            )}
+                            <span className="pointer-events-none hidden rounded border border-gray-200 bg-gray-50 px-1 py-0.5 font-mono text-[10px] text-gray-400 lg:inline">⌘ K</span>
+                        </div>
+                    </div>
 
                 {/* Notification Bell with Floating Popover */}
                 <div ref={notificationsRef} className="relative">
@@ -181,7 +201,7 @@ export function TopBar() {
 
                     {/* Floating Notifications Popover */}
                     {isNotificationsOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-gray-200 shadow-floating p-4 z-50 text-left animate-in fade-in zoom-in-95 duration-150">
+                        <div className="fixed inset-x-3.5 top-16 z-50 rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-floating animate-in fade-in zoom-in-95 duration-150 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
                             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                                 <div className="flex items-center gap-2">
                                     <h3 className="font-bold text-gray-900 text-sm">Notifications</h3>
@@ -330,7 +350,7 @@ export function TopBar() {
 
                     {/* Floating Messages Popover */}
                     {isMessagesOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-gray-200 shadow-floating p-4 z-50 text-left animate-in fade-in zoom-in-95 duration-150">
+                        <div className="fixed inset-x-3.5 top-16 z-50 rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-floating animate-in fade-in zoom-in-95 duration-150 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
                             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                                 <div className="flex items-center gap-2">
                                     <h3 className="font-bold text-gray-900 text-sm">Inbox</h3>
@@ -440,7 +460,7 @@ export function TopBar() {
                         <div
                             role="menu"
                             aria-label="Personal account menu"
-                            className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white text-left shadow-floating animate-in fade-in zoom-in-95 duration-150"
+                            className="absolute right-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white text-left shadow-floating animate-in fade-in zoom-in-95 duration-150"
                         >
                             {/* Identity Header */}
                             <div className="border-b border-[#F4F4F5] bg-[#FAFAFA]/80 px-3.5 py-3">
@@ -594,6 +614,35 @@ export function TopBar() {
                         </div>
                     )}
                 </div>
+            </div>
+            </div>
+
+            {/* Mobile Full-Width Search Input (visible < md) */}
+            <div className="relative w-full md:hidden">
+                <input
+                    value={globalSearchQuery}
+                    onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                    className="w-full rounded-xl border border-gray-200 bg-white py-2 pl-8 pr-9 text-xs text-gray-700 placeholder-gray-400 shadow-2xs transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-black"
+                    placeholder={getSearchPlaceholder()}
+                    type="text"
+                />
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
+                    <svg className="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                    </svg>
+                </div>
+                {globalSearchQuery && (
+                    <button
+                        type="button"
+                        onClick={() => setGlobalSearchQuery('')}
+                        className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-gray-600"
+                        title="Clear search"
+                    >
+                        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                        </svg>
+                    </button>
+                )}
             </div>
         </header>
     );

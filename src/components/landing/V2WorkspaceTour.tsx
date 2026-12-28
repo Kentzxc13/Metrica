@@ -154,7 +154,7 @@ function WorkspacePanel({ step }: { step: TourStep }) {
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-gray-100 bg-gray-50/70 p-2.5">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-gray-100 bg-gray-50/70 p-2.5 sm:grid-cols-4 sm:gap-2">
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">
                     ARR

@@ -408,7 +408,7 @@ export default function BoardGovernancePage() {
                                     <span className="text-[11px] font-mono font-medium text-gray-500 bg-gray-100 border border-gray-200/60 px-2 py-0.5 rounded-md">Board Pack v2.4</span>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                                     <div className="p-3 rounded-xl bg-gray-50/70 border border-gray-200/60 flex items-center justify-between gap-2 hover:border-gray-300 transition-colors">
                                         <div className="min-w-0">
                                             <div className="text-[10px] text-gray-400 uppercase font-semibold tracking-wider truncate">Board Materials</div>
@@ -473,7 +473,7 @@ export default function BoardGovernancePage() {
                 <div className="lg:col-span-5 flex flex-col justify-between gap-5 h-full">
                     {/* Action Panel: Prior Board Commitments Tracker */}
                     <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-card flex flex-col justify-between">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-100 gap-3">
+                        <div className="flex flex-wrap items-center justify-between pb-3 border-b border-gray-100 gap-2.5">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-zinc-900 shrink-0"></span>
@@ -584,7 +584,7 @@ export default function BoardGovernancePage() {
 
                     {/* Strategic Inquiries & Director's Probes */}
                     <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-card flex flex-col justify-between">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-100 gap-3">
+                        <div className="flex flex-wrap items-center justify-between pb-3 border-b border-gray-100 gap-2.5">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>

@@ -37,7 +37,7 @@ export function WelcomeGuideModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[520px] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white text-[#09090B] shadow-[0_16px_48px_-12px_rgba(9,9,11,0.18)]">
+      <div className="w-full max-w-[520px] max-h-[90dvh] overflow-y-auto rounded-xl border border-[#E4E4E7] bg-white text-[#09090B] shadow-[0_16px_48px_-12px_rgba(9,9,11,0.18)]">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-6 py-5">
           <div className="flex items-center gap-3">
